@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Age of War 1v1</title>
+  <!-- Doğrudan bağlantı kütüphanesi (Ücretsiz) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 10px;
+      background: #1a1a1a;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      touch-action: manipulation;
+    }
+    #lobby {
+      background: #2a2a2a;
+      padding: 20px;
+      border-radius: 10px;
+      max-width: 400px;
+      margin: 20px auto;
+    }
+    input {
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: 1px solid #555;
+      width: 150px;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    button {
+      padding: 12px 20px;
+      font-size: 16px;
+      font-weight: bold;
+      background: #e67e22;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 5px;
+    }
+    button:active { background: #d35400; }
+    #gameArea { display: none; }
+    canvas {
+      background: #87CEEB;
+      border-bottom: 25px solid #4d7c0f;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 800px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    }
+    .status-badge {
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOBİ EKRANI (Oda Kurma ve Katılma) -->
+  <div id="lobby">
+    <h2>⚔️ Age of War 1v1 ⚔️</h2>
+    <p>Oyun tamamen ücretsizdir ve cihazdan cihaza bağlanır.</p>
+    
+    <div style="margin-bottom: 20px;">
+      <button onclick="createRoom()">Oda Kur (1. Oyuncu - Sol)</button>
+      <div id="roomCodeDisplay" style="margin-top: 10px; font-weight: bold; color: #2ecc71;"></div>
+    </div>
+
+    <hr style="border-color: #444;">
+
+    <div style="margin-top: 20px;">
+      <input type="text" id="joinInput" placeholder="Oda Kodu">
+      <br>
+      <button onclick="joinRoom()">Odaya Katıl (2. Oyuncu - Sağ)</button>
+    </div>
+  </div>
+
+  <!-- OYUN ALANI -->
+  <div id="gameArea">
+    <div id="roleText" class="status-badge">Bağlandı!</div>
+    <canvas id="gameCanvas" width="800" height="300"></canvas>
+    <div style="margin-top: 15px;">
+      <button onclick="spawnMyUnit()">Taş Devri Savaşçısı Çıkar ($15)</button>
+    </div>
+  </div>
+
+  <script>
+    let peer = null;
+    let conn = null;
+    let myRole = 0; // 1: Sol, 2: Sağ
+    let units = [];
+
+    const lobby = document.getElementById("lobby");
+    const gameArea = document.getElementById("gameArea");
+    const roleText = document.getElementById("roleText");
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // 1. ODA KURMA (Host - 1. Oyuncu)
+    function createRoom() {
+      // 4 haneli rastgele bir oda kodu üret (Örn: AOW-4821)
+      const code = Math.floor(1000 + Math.random() * 9000);
+      const roomId = "aow-" + code;
+
+      peer = new Peer(roomId);
+
+      peer.on("open", () => {
+        document.getElementById("roomCodeDisplay").innerText = "Oda Kodun: " + code + " (Arkadaşına bunu ver)";
+      });
+
+      peer.on("connection", (c) => {
+        conn = c;
+        myRole = 1;
+        setupConnection();
+      });
+
+      peer.on("error", (err) => {
+        alert("Oda oluşturulamadı, lütfen tekrar dene.");
+      });
+    }
+
+    // 2. ODAYA KATILMA (Client - 2. Oyuncu)
+    function joinRoom() {
+      const code = document.getElementById("joinInput").value.trim();
+      if (!code) return alert("Lütfen oda kodunu gir!");
+
+      peer = new Peer();
+      peer.on("open", () => {
+        conn = peer.connect("aow-" + code);
+        myRole = 2;
+        setupConnection();
+      });
+    }
+
+    // 3. BAĞLANTI KURULDUĞUNDA
+    function setupConnection() {
+      conn.on("open", () => {
+        lobby.style.display = "none";
+        gameArea.style.display = "block";
+
+        if (myRole === 1) {
+          roleText.innerText = "Sen: 1. Oyuncusun (SOL MAVİ KALE)";
+          roleText.style.color = "#3498db";
+        } else {
+          roleText.innerText = "Sen: 2. Oyuncusun (SAĞ KIRMIZI KALE)";
+          roleText.style.color = "#e74c3c";
+        }
+      });
+
+      // Karşı taraftan veri geldiğinde
+      conn.on("data", (data) => {
+        if (data.type === "spawn") {
+          addUnit(data.team);
+        }
+      });
+    }
+
+    // Asker Çıkarma Butonuna Basıldığında
+    function spawnMyUnit() {
+      if (!conn || !conn.open) return;
+      
+      // Kendi ekranımızda çıkar
+      addUnit(myRole);
+
+      // Karşı tarafa haber ver
+      conn.send({ type: "spawn", team: myRole });
+    }
+
+    function addUnit(team) {
+      units.push({
+        team: team,
+        x: team === 1 ? 50 : 750,
+        y: 250,
+        speed: team === 1 ? 1.5 : -1.5,
+        color: team === 1 ? "#3498db" : "#e74c3c"
+      });
+    }
+
+    // OYUN DÖNGÜSÜ (60 FPS)
+    function gameLoop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Sol Kale
+      ctx.fillStyle = "#3498db";
+      ctx.fillRect(10, 150, 45, 125);
+
+      // Sağ Kale
+      ctx.fillStyle = "#e74c3c";
+      ctx.fillRect(745, 150, 45, 125);
+
+      // Askerler
+      for (let i = 0; i < units.length; i++) {
+        let u = units[i];
+        u.x += u.speed;
+
+        // Asker Çiz
+        ctx.fillStyle = u.color;
+        ctx.beginPath();
+        ctx.arc(u.x, u.y, 12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+  </script>
+</body>
+</html>
