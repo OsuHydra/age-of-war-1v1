@@ -1,1087 +1,1784 @@
+```html
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Age of War: Reborn (1v1 Modern Edition)</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
-<style>
-  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
-  body {
-    background: radial-gradient(circle at center, #1b212c 0%, #0a0d14 100%);
-    color: #f1f5f9;
-    font-family: 'Outfit', -apple-system, sans-serif;
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    min-height: 100vh; overflow: hidden;
-    touch-action: none;
-  }
-  #wrapper {
-    position: relative;
-    width: 100vw; max-width: 1100px;
-    aspect-ratio: 900 / 520;
-    max-height: 100vh;
-    box-shadow: 0 25px 60px -15px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.08);
-    border-radius: 14px;
-    overflow: hidden;
-    background: #000;
-  }
-  canvas {
-    width: 100%; height: 100%;
-    display: block; cursor: grab;
-  }
-  canvas:active { cursor: grabbing; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Age of War - 1v1 Battle Arena 2025</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      background: #060913;
+      color: #fff;
+      font-family: 'Outfit', sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #0b1120;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
 
-  /* Modern Glassmorphic Lobi Menüsü */
-  #overlay {
-    position: absolute; inset: 0;
-    background: radial-gradient(circle at 50% 30%, rgba(26,38,57,0.85) 0%, rgba(8,11,18,0.96) 100%);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    padding: 20px; z-index: 20;
-    animation: fadeIn 0.4s ease-out;
-  }
-  .glass-card {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 18px;
-    padding: 24px 32px;
-    max-width: 520px; width: 92%;
-    text-align: center;
-    box-shadow: 0 20px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.15);
-  }
-  .game-title {
-    font-size: clamp(30px, 6vw, 54px);
-    font-weight: 900;
-    letter-spacing: -1px;
-    background: linear-gradient(135deg, #ffd700 0%, #ff8c00 50%, #ff3b30 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 4px 18px rgba(255,140,0,0.45));
-    margin-bottom: 2px;
-  }
-  .sub-title {
-    font-weight: 600; color: #94a3b8;
-    margin-bottom: 20px; font-size: 14px;
-    letter-spacing: 0.5px;
-  }
-  .btn-modern {
-    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-    color: #111827;
-    border: none;
-    padding: 11px 22px;
-    font-size: 15px; font-weight: 800;
-    border-radius: 12px; cursor: pointer;
-    margin: 5px;
-    box-shadow: 0 8px 20px -4px rgba(217,119,6,0.5), inset 0 1px 0 rgba(255,255,255,0.3);
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .btn-modern:hover { transform: translateY(-2px); filter: brightness(1.1); }
-  .btn-modern:active { transform: translateY(1px); filter: brightness(0.95); }
-  .btn-green {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-    color: #fff;
-    box-shadow: 0 8px 20px -4px rgba(16,185,129,0.5), inset 0 1px 0 rgba(255,255,255,0.25);
-  }
-  .btn-ghost {
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.14);
-    color: #f8fafc;
-    box-shadow: none;
-  }
-  .btn-ghost:hover { background: rgba(255,255,255,0.12); }
-  input.code-inp {
-    padding: 10px 14px; font-size: 18px; font-weight: 800;
-    width: 140px; text-align: center;
-    border: 1px solid rgba(255,255,255,0.2); border-radius: 12px;
-    background: rgba(0,0,0,0.35); color: #ffd700;
-    outline: none;
-  }
-  input.code-inp:focus { border-color: #f59e0b; box-shadow: 0 0 12px rgba(245,158,11,0.4); }
-  .divider { border: 0; border-top: 1px solid rgba(255,255,255,0.08); margin: 16px 0; }
-  #roomStatus { font-weight: 600; color: #fbbf24; margin-top: 8px; font-size: 14px; min-height: 22px; }
+    /* HUD */
+    #hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 16px;
+      z-index: 20;
+    }
+    .hud-panel {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 16px;
+      gap: 12px;
+    }
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .stat-gold { color: #fbbf24; }
+    .stat-xp { color: #38bdf8; }
+    .stat-age { color: #a855f7; }
 
-  /* Alt Kontrol & Kamera Çubuğu */
-  #bottomBar {
-    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
-    display: none; gap: 8px; z-index: 10;
-    background: rgba(15, 23, 42, 0.75);
-    backdrop-filter: blur(10px);
-    padding: 6px 12px; border-radius: 24px;
-    border: 1px solid rgba(255,255,255,0.12);
-    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-  }
-  .nav-btn {
-    background: transparent; color: #cbd5e1;
-    border: none; padding: 4px 10px; font-size: 12px; font-weight: 700;
-    border-radius: 14px; cursor: pointer; transition: all 0.15s;
-  }
-  .nav-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
-  .nav-btn:active { transform: scale(0.95); }
-  @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
-</style>
+    .base-hps {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+    .hp-bar-box {
+      width: 150px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .hp-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .hp-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(0, 0, 0, 0.6);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .p1-hp { background: linear-gradient(90deg, #10b981, #34d399); }
+    .p2-hp { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+    /* Bottom Control Bar */
+    .bottom-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .action-group {
+      display: flex;
+      gap: 6px;
+      padding: 8px 10px;
+    }
+    .btn-action {
+      background: rgba(30, 41, 59, 0.9);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: 68px;
+      transition: transform 0.1s, background 0.15s, border-color 0.15s;
+    }
+    .btn-action:hover:not(:disabled) {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: #38bdf8;
+      transform: translateY(-2px);
+    }
+    .btn-action:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    .btn-action:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      filter: grayscale(0.8);
+    }
+    .btn-cost {
+      font-size: 10px;
+      color: #fbbf24;
+      font-weight: 800;
+    }
+    .btn-primary-act {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border-color: #60a5fa;
+    }
+    .btn-special-act {
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      border-color: #f87171;
+    }
+
+    /* Queue & Taunts */
+    .queue-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+    .queue-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #334155;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .queue-dot.active {
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+      animation: pulse 1s infinite alternate;
+    }
+
+    /* LOBBY / MENU */
+    #lobby {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.92) 0%, rgba(6, 9, 19, 0.98) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      z-index: 100;
+      padding: 20px;
+    }
+    .lobby-title {
+      font-size: clamp(34px, 6vw, 64px);
+      font-weight: 900;
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, #f59e0b 0%, #ef4444 50%, #ec4899 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+      text-shadow: 0 0 40px rgba(245, 158, 11, 0.3);
+      text-align: center;
+    }
+    .lobby-sub {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: #94a3b8;
+      margin-bottom: 24px;
+      text-transform: uppercase;
+      text-align: center;
+    }
+    .lobby-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 26px;
+      width: 440px;
+      max-width: 95vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+    }
+    .section-label {
+      font-size: 12px;
+      color: #94a3b8;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      width: 100%;
+      text-align: center;
+    }
+    .btn {
+      width: 100%;
+      background: #334155;
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover {
+      filter: brightness(1.15);
+      transform: translateY(-2px);
+    }
+    .btn:active {
+      transform: translateY(0);
+    }
+    .btn-orange {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+    }
+    .btn-green {
+      background: linear-gradient(135deg, #10b981, #059669);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+    }
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .btn-secondary:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: #38bdf8;
+    }
+    .code-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      color: #fff;
+      font-family: monospace;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 4px;
+      text-align: center;
+      padding: 10px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .code-input:focus {
+      border-color: #38bdf8;
+    }
+    #lobby-status {
+      font-size: 13px;
+      font-weight: 700;
+      color: #38bdf8;
+      min-height: 20px;
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    /* Modal Overlay (Shop & GameOver) */
+    .overlay-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 9, 19, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none !important;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 80;
+      padding: 20px;
+    }
+    .overlay-modal.active {
+      display: flex !important;
+    }
+    .modal-box {
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 26px;
+      max-width: 500px;
+      width: 95vw;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Mobile Controls Hints */
+    .camera-hint {
+      position: absolute;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(0.9); opacity: 0.7; }
+      to { transform: scale(1.2); opacity: 1; }
+    }
+  </style>
 </head>
 <body>
+<div id="game-container">
+  <canvas id="gameCanvas"></canvas>
+  <div class="camera-hint">↔️ Sürükleyerek veya A / D Tuşlarıyla Kamerayı Kaydır</div>
 
-<div id="wrapper">
-  <canvas id="gameCanvas" width="900" height="520"></canvas>
-
-  <div id="bottomBar">
-    <button class="nav-btn" onclick="panTo('left')">🏰 Sol Üs</button>
-    <button class="nav-btn" onclick="panTo('mid')">⚔️ Savaş Alanı</button>
-    <button class="nav-btn" onclick="panTo('right')">Sağ Üs 🏰</button>
-    <button class="nav-btn" id="musicBtn" onclick="toggleMusic()">🎵 Müzik: Açık</button>
-    <button class="nav-btn" onclick="sendTaunt('🔥 Hazır Ol!')">🔥 Hazır Ol!</button>
-    <button class="nav-btn" onclick="sendTaunt('☄️ Meteor Geliyor!')">☄️ Meteor!</button>
-    <button class="nav-btn" onclick="sendTaunt('👑 Zafer Benim!')">👑 GG</button>
-  </div>
-
-  <div id="overlay">
-    <h1 class="game-title">AGE OF WAR</h1>
-    <div class="sub-title">⚔️ 1v1 ONLINE BATTLE ARENA - 2025 REBORN ⚔️</div>
-
-    <div class="glass-card" id="mainLobby">
-      <div style="font-weight:700; font-size:16px; margin-bottom:10px; color:#e2e8f0;">🌐 Arkadaşınla Kapış (Cihazdan Cihaza)</div>
-      <div>
-        <button class="btn-modern" onclick="hostGame()">Oda Kur (1. Oyuncu - Sol)</button>
-      </div>
-      <div id="roomStatus"></div>
-
-      <div style="margin-top:12px; display:flex; justify-content:center; gap:8px;">
-        <input type="tel" id="joinCode" class="code-inp" placeholder="Oda Kodu" maxlength="4">
-        <button class="btn-modern btn-green" onclick="joinGame()">Katıl (Sağ)</button>
+  <!-- IN-GAME HUD -->
+  <div id="hud">
+    <!-- Top Bar -->
+    <div class="hud-panel top-bar">
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <div class="stat-pill stat-gold">🪙 <span id="p-gold">175</span></div>
+        <div class="stat-pill stat-xp">⚡ <span id="p-xp">0</span></div>
+        <div class="stat-pill stat-age">🏛️ Çağ <span id="p-age-num">1</span></div>
       </div>
 
-      <hr class="divider">
+      <!-- Base HP Bars -->
+      <div class="base-hps">
+        <div class="hp-bar-box">
+          <div class="hp-label"><span id="p1-label">Oyuncu 1</span> <span id="p1-hp-text">500</span></div>
+          <div class="hp-track"><div id="p1-hp-fill" class="hp-fill p1-hp"></div></div>
+        </div>
+        <div style="font-weight: 900; font-size: 13px; color: #64748b;">VS</div>
+        <div class="hp-bar-box">
+          <div class="hp-label"><span id="p2-label">Rakip</span> <span id="p2-hp-text">500</span></div>
+          <div class="hp-track"><div id="p2-hp-fill" class="hp-fill p2-hp"></div></div>
+        </div>
+      </div>
 
-      <div style="font-weight:700; font-size:15px; margin-bottom:8px; color:#94a3b8;">🤖 Tek Kişilik Bot Modu</div>
-      <div>
-        <button class="btn-modern btn-ghost" onclick="startSinglePlayer(1)">Normal</button>
-        <button class="btn-modern btn-ghost" onclick="startSinglePlayer(1.35)">Zor</button>
-        <button class="btn-modern btn-ghost" onclick="startSinglePlayer(1.8)">Kabus</button>
+      <!-- Queue Display -->
+      <div class="queue-box" id="queue-box">
+        <span>Kuyruk:</span>
+        <div class="queue-dot" id="q-0"></div>
+        <div class="queue-dot" id="q-1"></div>
+        <div class="queue-dot" id="q-2"></div>
+        <div class="queue-dot" id="q-3"></div>
+        <div class="queue-dot" id="q-4"></div>
       </div>
     </div>
 
-    <div class="glass-card" id="gameOverPanel" style="display:none;">
-      <h2 id="winnerTitle" style="font-size:32px; font-weight:900; margin-bottom:6px;">ZAFER!</h2>
-      <p id="winnerDesc" style="color:#cbd5e1; font-weight:600; margin-bottom:20px; font-size:14px;"></p>
-      <button class="btn-modern btn-green" onclick="requestRematch()">🔄 Rövanş Maçı</button>
-      <button class="btn-modern btn-ghost" onclick="location.reload()">🏠 Menü</button>
+    <!-- Bottom Controls -->
+    <div class="bottom-bar">
+      <!-- Unit Spawning -->
+      <div class="hud-panel action-group" id="unit-buttons"></div>
+
+      <!-- Turret & Slots -->
+      <div class="hud-panel action-group">
+        <button class="btn-action" id="btn-open-turrets">
+          <span>🏰 Kule Al</span>
+          <span class="btn-cost" id="turret-cost-hint">Çağ 1</span>
+        </button>
+        <button class="btn-action" id="btn-add-slot">
+          <span>➕ Slot Ekle</span>
+          <span class="btn-cost" id="add-slot-cost">🪙 1000</span>
+        </button>
+        <button class="btn-action" id="btn-sell-turret" style="color: #f87171;">
+          <span>💰 Kule Sat</span>
+          <span class="btn-cost">+%70 İade</span>
+        </button>
+      </div>
+
+      <!-- Evolve & Special Power -->
+      <div class="hud-panel action-group">
+        <button class="btn-action btn-primary-act" id="btn-evolve">
+          <span>⚡ Çağ Atla</span>
+          <span class="btn-cost" id="evolve-cost">4000 XP</span>
+        </button>
+        <button class="btn-action btn-special-act" id="btn-special">
+          <span id="special-name">☄️ Meteor</span>
+          <span class="btn-cost" id="special-timer">Hazır</span>
+        </button>
+      </div>
+
+      <!-- Taunts -->
+      <div class="hud-panel action-group" style="padding: 4px;">
+        <button class="btn-action" style="min-width: 44px; padding: 6px;" onclick="window.sendTaunt('😎 Ez!')">😎</button>
+        <button class="btn-action" style="min-width: 44px; padding: 6px;" onclick="window.sendTaunt('🔥 Yanıyorsun!')">🔥</button>
+        <button class="btn-action" style="min-width: 44px; padding: 6px;" onclick="window.sendTaunt('💀 GG WP')">💀</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOBBY -->
+  <div id="lobby">
+    <div class="lobby-title">AGE OF WAR</div>
+    <div class="lobby-sub">⚔️ 1v1 Battle Arena - 2025 Reborn ⚔️</div>
+
+    <div class="lobby-card">
+      <div class="section-label">🌐 Cihazdan Cihaza Online (PC / Telefon)</div>
+      <button class="btn btn-orange" id="btn-host">Oda Kur (1. Oyuncu - Sol)</button>
+
+      <div style="display: flex; gap: 8px; width: 100%;">
+        <input type="text" id="join-code" class="code-input" placeholder="KOD" maxlength="4" />
+        <button class="btn btn-green" id="btn-join" style="width: auto; min-width: 120px;">Katıl (Sağ)</button>
+      </div>
+
+      <div style="width: 100%; height: 1px; background: rgba(255, 255, 255, 0.1); margin: 4px 0;"></div>
+
+      <div class="section-label">🤖 Tek Kişilik Bot Modu (Hemen Başla)</div>
+      <div style="display: flex; gap: 8px; width: 100%;">
+        <button class="btn btn-secondary" id="btn-bot-normal">Normal</button>
+        <button class="btn btn-secondary" id="btn-bot-hard">Zor</button>
+        <button class="btn btn-secondary" id="btn-bot-nightmare">Kabus</button>
+      </div>
+
+      <div id="lobby-status">Hazır. Bir mod seçin veya oda kurun.</div>
+    </div>
+  </div>
+
+  <!-- TURRET SHOP MODAL -->
+  <div id="turret-modal" class="overlay-modal">
+    <div class="modal-box">
+      <h2 style="font-size: 20px; font-weight: 800;">Kule Seç</h2>
+      <p style="font-size: 13px; color: #94a3b8;">Yerleştirmek istediğiniz kuleyi seçin:</p>
+      <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;" id="turret-shop-list"></div>
+      <button class="btn btn-secondary" style="margin-top: 8px;" onclick="closeTurretModal()">Kapat</button>
+    </div>
+  </div>
+
+  <!-- GAME OVER MODAL -->
+  <div id="gameover-modal" class="overlay-modal">
+    <div class="modal-box">
+      <h1 id="gameover-title" style="font-size: 38px; font-weight: 900;">ZAFER!</h1>
+      <p id="gameover-desc" style="font-size: 15px; color: #94a3b8;">Düşman üssünü yerle bir ettin!</p>
+      <button class="btn btn-orange" id="btn-rematch" style="margin-top: 10px;">Tekrar Oyna / Rövanş</button>
+      <button class="btn btn-secondary" onclick="location.reload()">Ana Menü</button>
     </div>
   </div>
 </div>
 
 <script>
-// ============================================================================
-// 1. OYUN METASI: 5 ÇAĞ VE DENGELENMİŞ BİRİMLER
-// ============================================================================
-const AGES = [
-  {
-    name: "Taş Devri", xpNext: 4000, maxHp: 500, passiveGold: 3.5,
-    specialName: "Meteor Yağmuru", specialType: "meteor",
-    units: [
-      { id: "club", name: "Sopalı Savaşçı", cost: 15, hp: 65, dmg: 15, range: 30, speed: 1.25, rate: 0.85, train: 0.8, melee: true },
-      { id: "sling", name: "Sapanlı Avcı", cost: 25, hp: 45, dmg: 10, range: 155, speed: 1.25, rate: 1.0, train: 1.0, melee: false, proj: "rock" },
-      { id: "dino", name: "Dinozor Binicisi", cost: 100, hp: 220, dmg: 35, range: 40, speed: 1.18, rate: 1.05, train: 2.0, melee: true }
-    ],
-    turrets: [
-      { id: "t_rock", name: "Sapan Kulesi", cost: 100, dmg: 15, range: 250, rate: 0.95, proj: "rock" },
-      { id: "t_egg", name: "Yumurta Fırlatıcı", cost: 200, dmg: 12, range: 270, rate: 0.38, proj: "egg" },
-      { id: "t_pcat", name: "İlk Çağ Mancınığı", cost: 500, dmg: 48, range: 340, rate: 2.1, proj: "boulder", splash: 45 }
-    ]
-  },
-  {
-    name: "Orta Çağ", xpNext: 14000, maxHp: 1100, passiveGold: 8,
-    specialName: "Ok Fırtınası", specialType: "arrows",
-    units: [
-      { id: "sword", name: "Kılıç Ustası", cost: 50, hp: 150, dmg: 30, range: 32, speed: 1.3, rate: 0.85, train: 1.0, melee: true },
-      { id: "archer", name: "Usta Okçu", cost: 75, hp: 100, dmg: 22, range: 180, speed: 1.3, rate: 0.95, train: 1.1, melee: false, proj: "arrow" },
-      { id: "knight", name: "Zırhlı Şövalye", cost: 500, hp: 550, dmg: 75, range: 44, speed: 1.42, rate: 1.0, train: 2.3, melee: true }
-    ],
-    turrets: [
-      { id: "t_cat", name: "Kuşatma Mancınığı", cost: 500, dmg: 60, range: 320, rate: 1.9, proj: "boulder", splash: 48 },
-      { id: "t_fcat", name: "Ateş Mancınığı", cost: 750, dmg: 92, range: 350, rate: 1.85, proj: "fireball", splash: 55 },
-      { id: "t_oil", name: "Kaynar Katran Kazanı", cost: 1000, dmg: 48, range: 240, rate: 0.52, proj: "fireball" }
-    ]
-  },
-  {
-    name: "Rönesans", xpNext: 45000, maxHp: 2000, passiveGold: 18,
-    specialName: "Kutsal Şifa", specialType: "heal",
-    units: [
-      { id: "duel", name: "Şövalye Düellocu", cost: 200, hp: 360, dmg: 70, range: 34, speed: 1.35, rate: 0.8, train: 1.2, melee: true },
-      { id: "musket", name: "Tüfekli Muhafız", cost: 400, hp: 260, dmg: 62, range: 205, speed: 1.28, rate: 1.05, train: 1.4, melee: false, proj: "bullet" },
-      { id: "cannon", name: "Ağır Sahra Topu", cost: 1000, hp: 950, dmg: 155, range: 135, speed: 1.08, rate: 1.45, train: 2.7, melee: false, proj: "cannonball", splash: 42 }
-    ],
-    turrets: [
-      { id: "t_scan", name: "Hafif Batarya", cost: 1500, dmg: 130, range: 350, rate: 1.4, proj: "cannonball" },
-      { id: "t_lcan", name: "Ağır Kale Topu", cost: 3000, dmg: 220, range: 385, rate: 1.7, proj: "cannonball", splash: 50 },
-      { id: "t_ecan", name: "Barut Havananı", cost: 6000, dmg: 330, range: 410, rate: 1.65, proj: "fireball", splash: 65 }
-    ]
-  },
-  {
-    name: "Modern Çağ", xpNext: 150000, maxHp: 3200, passiveGold: 45,
-    specialName: "Stealth Hava Saldırısı", specialType: "airstrike",
-    units: [
-      { id: "m_melee", name: "Özel Kuvvet Komandosu", cost: 1500, hp: 850, dmg: 170, range: 34, speed: 1.44, rate: 0.75, train: 1.2, melee: true },
-      { id: "m_gun", name: "Taarruz Piyadesi", cost: 2000, hp: 620, dmg: 105, range: 225, speed: 1.32, rate: 0.65, train: 1.4, melee: false, proj: "bullet" },
-      { id: "tank", name: "Ana Muharebe Tankı", cost: 7000, hp: 3000, dmg: 430, range: 165, speed: 1.05, rate: 1.55, train: 3.2, melee: false, proj: "shell", splash: 60 }
-    ],
-    turrets: [
-      { id: "t_mg", name: "Gatling Savunması", cost: 7000, dmg: 150, range: 385, rate: 0.38, proj: "bullet" },
-      { id: "t_rkt", name: "Füze Bataryası", cost: 9000, dmg: 480, range: 445, rate: 1.7, proj: "shell", splash: 65 },
-      { id: "t_dmg", name: "Çift Namlulu CIWS", cost: 14000, dmg: 175, range: 405, rate: 0.2, proj: "bullet" }
-    ]
-  },
-  {
-    name: "Gelecek Çağı", xpNext: 9999999, maxHp: 5000, passiveGold: 125,
-    specialName: "Yörünge İyon Işını", specialType: "laser",
-    units: [
-      { id: "blade", name: "Işın Kılıçlı Sayborg", cost: 5000, hp: 1800, dmg: 410, range: 36, speed: 1.52, rate: 0.7, train: 1.3, melee: true },
-      { id: "blaster", name: "Plazma Piyadesi", cost: 6000, hp: 1350, dmg: 270, range: 245, speed: 1.38, rate: 0.68, train: 1.5, melee: false, proj: "plasma" },
-      { id: "super", name: "Titan Mekanize Asker", cost: 50000, hp: 9000, dmg: 880, range: 235, speed: 1.28, rate: 0.55, train: 3.8, melee: false, proj: "ion" }
-    ],
-    turrets: [
-      { id: "t_tit", name: "Plazma Tareti", cost: 24000, dmg: 460, range: 425, rate: 0.35, proj: "plasma" },
-      { id: "t_las", name: "Işın Projektörü", cost: 40000, dmg: 920, range: 465, rate: 0.75, proj: "ion" },
-      { id: "t_ion", name: "Yıkıcı İyon Bataryası", cost: 90000, dmg: 2100, range: 505, rate: 1.1, proj: "ion", splash: 72 }
-    ]
-  }
-];
+/* ==========================================================================
+   AGE OF WAR 2025 REBORN - CORE GAME ENGINE & NETWORKING
+   ========================================================================== */
 
-const SLOT_COSTS = [0, 1000, 3000, 7500];
-const WORLD_W = 1800, VIEW_W = 900, VIEW_H = 520, GROUND_Y = 445;
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
 
-// ============================================================================
-// 2. MODERN SES VE POLİFONİK SYNTHESIZER MOTORU
-// ============================================================================
-let audioCtx = null, musicEnabled = true, musicTimer = null, noteStep = 0;
-let shakeAmount = 0;
+const GAME_WIDTH = 2400;
+const GAME_HEIGHT = 700;
+const GROUND_Y = 560;
+let cameraX = 0;
 
-const MELODY = [
-  440, 440, 329.6, 440, 523.3, 493.9, 440, 392,
-  392, 392, 293.7, 392, 493.9, 440, 392, 329.6,
-  349.2, 349.2, 261.6, 349.2, 440, 392, 349.2, 329.6,
-  329.6, 415.3, 493.9, 659.3, 587.3, 523.3, 493.9, 415.3
-];
-const BASS = [110, 110, 110, 110, 98, 98, 98, 98, 87.3, 87.3, 87.3, 87.3, 82.4, 82.4, 110, 82.4];
-
-function initAudio() {
-  if (!audioCtx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) audioCtx = new AC();
-  }
-  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-  if (!musicTimer && audioCtx) musicTimer = setInterval(playMusicTick, 180);
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
 }
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
 
-function playMusicTick() {
-  if (!musicEnabled || !audioCtx || gameState !== "playing") return;
-  const now = audioCtx.currentTime;
+// --- GAME DATA: 5 AGES ---
+const AGES = {
+  1: { name: 'Taş Devri', xpReq: 4000, baseHp: 500, special: '☄️ Meteor Yağmuru' },
+  2: { name: 'Orta Çağ', xpReq: 14000, baseHp: 1200, special: '🏹 Ok Yağmuru' },
+  3: { name: 'Rönesans', xpReq: 45000, baseHp: 3000, special: '✨ Kutsal İyileşme' },
+  4: { name: 'Modern Çağ', xpReq: 120000, baseHp: 7500, special: '✈️ Hava Saldırısı' },
+  5: { name: 'Gelecek Çağı', xpReq: 300000, baseHp: 18000, special: '🛰️ İyon Işını' }
+};
 
-  // Lead Synth
-  const f = MELODY[noteStep % MELODY.length];
-  const o = audioCtx.createOscillator();
-  const g = audioCtx.createGain();
-  o.type = "sawtooth"; o.frequency.setValueAtTime(f, now);
-  g.gain.setValueAtTime(0.028, now);
-  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.17);
-  o.connect(g); g.connect(audioCtx.destination);
-  o.start(now); o.stop(now + 0.17);
-
-  // Sub Bass
-  if (noteStep % 2 === 0) {
-    const bf = BASS[(noteStep / 2) % BASS.length];
-    const bo = audioCtx.createOscillator();
-    const bg = audioCtx.createGain();
-    bo.type = "sine"; bo.frequency.setValueAtTime(bf, now);
-    bg.gain.setValueAtTime(0.07, now);
-    bg.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-    bo.connect(bg); bg.connect(audioCtx.destination);
-    bo.start(now); bo.stop(now + 0.32);
-  }
-
-  // Modern Drum Beat (Punchy Sub Kick & Snare)
-  if (noteStep % 4 === 0) {
-    const ko = audioCtx.createOscillator();
-    const kg = audioCtx.createGain();
-    ko.frequency.setValueAtTime(140, now);
-    ko.frequency.exponentialRampToValueAtTime(32, now + 0.08);
-    kg.gain.setValueAtTime(0.12, now);
-    kg.gain.linearRampToValueAtTime(0.001, now + 0.08);
-    ko.connect(kg); kg.connect(audioCtx.destination);
-    ko.start(now); ko.stop(now + 0.08);
-  } else if (noteStep % 4 === 2) {
-    const nb = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.05, audioCtx.sampleRate);
-    const d = nb.getChannelData(0);
-    for (let i = 0; i < nb.length; i++) d[i] = Math.random() * 2 - 1;
-    const ns = audioCtx.createBufferSource();
-    ns.buffer = nb;
-    const ng = audioCtx.createGain();
-    ng.gain.setValueAtTime(0.04, now);
-    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-    ns.connect(ng); ng.connect(audioCtx.destination);
-    ns.start(now);
-  }
-  noteStep++;
-}
-
-function toggleMusic() {
-  initAudio();
-  musicEnabled = !musicEnabled;
-  document.getElementById("musicBtn").innerText = musicEnabled ? "🎵 Müzik: Açık" : "🔇 Müzik: Kapalı";
-}
-
-function playSfx(type) {
-  if (!audioCtx || !musicEnabled) return;
-  const now = audioCtx.currentTime;
-  const o = audioCtx.createOscillator();
-  const g = audioCtx.createGain();
-  o.connect(g); g.connect(audioCtx.destination);
-
-  if (type === "hit") {
-    o.type = "triangle"; o.frequency.setValueAtTime(160, now);
-    o.frequency.exponentialRampToValueAtTime(45, now + 0.07);
-    g.gain.setValueAtTime(0.09, now); g.gain.linearRampToValueAtTime(0.001, now + 0.07);
-    o.start(now); o.stop(now + 0.07);
-  } else if (type === "shoot") {
-    o.type = "square"; o.frequency.setValueAtTime(480, now);
-    o.frequency.exponentialRampToValueAtTime(110, now + 0.08);
-    g.gain.setValueAtTime(0.05, now); g.gain.linearRampToValueAtTime(0.001, now + 0.08);
-    o.start(now); o.stop(now + 0.08);
-  } else if (type === "boom") {
-    o.type = "sawtooth"; o.frequency.setValueAtTime(110, now);
-    o.frequency.exponentialRampToValueAtTime(25, now + 0.28);
-    g.gain.setValueAtTime(0.16, now); g.gain.linearRampToValueAtTime(0.001, now + 0.28);
-    o.start(now); o.stop(now + 0.28);
-    addScreenShake(9);
-  } else if (type === "laser") {
-    o.type = "sawtooth"; o.frequency.setValueAtTime(980, now);
-    o.frequency.exponentialRampToValueAtTime(220, now + 0.14);
-    g.gain.setValueAtTime(0.05, now); g.gain.linearRampToValueAtTime(0.001, now + 0.14);
-    o.start(now); o.stop(now + 0.14);
-  } else if (type === "evolve") {
-    o.type = "triangle";
-    o.frequency.setValueAtTime(350, now);
-    o.frequency.setValueAtTime(460, now + 0.12);
-    o.frequency.setValueAtTime(690, now + 0.24);
-    g.gain.setValueAtTime(0.14, now); g.gain.linearRampToValueAtTime(0.001, now + 0.55);
-    o.start(now); o.stop(now + 0.55);
-    addScreenShake(6);
-  } else if (type === "click") {
-    o.type = "sine"; o.frequency.setValueAtTime(650, now);
-    g.gain.setValueAtTime(0.05, now); g.gain.linearRampToValueAtTime(0.001, now + 0.04);
-    o.start(now); o.stop(now + 0.04);
-  }
-}
-
-function addScreenShake(amt) {
-  shakeAmount = Math.max(shakeAmount, amt);
-}
-
-// ============================================================================
-// 3. AĞ (MULTIPLAYER P2P) VE OYUN DURUMU
-// ============================================================================
-const canvas = document.getElementById("gameCanvas");
-const ctx = canvas.getContext("2d");
-
-let peer = null, conn = null;
-let gameMode = "menu", gameState = "menu", myTeam = 1;
-let aiDifficulty = 1, aiTimer = 0;
-
-let camTargetX = 0, camCurrentX = 0;
-let isDragging = false, dragStartX = 0, camStartX = 0, dragMoved = 0;
-let mouseX = 450, mouseY = 260;
-
-let menuScreen = "main", placementMode = null;
-let hoverText = "2025 Reborn Sürümü! Stratejini kur ve çağ atla.";
-let timeAlive = 0;
-
-let players = {}, units = [], projectiles = [], effects = [], planes = [], particles = [];
-let nextUnitId = 1, syncAccum = 0;
-
-function createPlayerState(team) {
-  return {
-    team, gold: 175, xp: 0, age: 0,
-    hp: 500, maxHp: 500, smoothHp: 500,
-    slots: 1,
-    turrets: [null, null, null, null],
-    queue: [],
-    specialCd: 0, specialMax: 45
-  };
-}
-
-function resetMatch() {
-  players = { 1: createPlayerState(1), 2: createPlayerState(2) };
-  units = []; projectiles = []; effects = []; planes = []; particles = [];
-  nextUnitId = 1; aiTimer = 0;
-  menuScreen = "main"; placementMode = null;
-  hoverText = "Savaş başladı! Birimlerini hazırla.";
-  camTargetX = myTeam === 2 ? WORLD_W - VIEW_W : 0;
-  camCurrentX = camTargetX;
-  gameState = "playing";
-  document.getElementById("overlay").style.display = "none";
-  document.getElementById("gameOverPanel").style.display = "none";
-  document.getElementById("bottomBar").style.display = "flex";
-}
-
-const ICE_CONFIG = {
-  iceServers: [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" }
+const UNIT_TYPES = {
+  1: [
+    { name: 'Kulüp Adam', cost: 15, hp: 55, dmg: 14, rng: 30, spd: 1.1, time: 2, xp: 20 },
+    { name: 'Sapan Adam', cost: 25, hp: 40, dmg: 10, rng: 200, spd: 0.95, time: 3, xp: 30, ranged: true },
+    { name: 'Dino Süvari', cost: 100, hp: 160, dmg: 35, rng: 40, spd: 1.6, time: 6, xp: 90 }
+  ],
+  2: [
+    { name: 'Kılıç Ustası', cost: 50, hp: 130, dmg: 32, rng: 32, spd: 1.15, time: 3, xp: 55 },
+    { name: 'Okçu', cost: 75, hp: 90, dmg: 24, rng: 240, spd: 1.0, time: 4, xp: 80, ranged: true },
+    { name: 'Zırhlı Şövalye', cost: 250, hp: 380, dmg: 75, rng: 42, spd: 1.4, time: 7, xp: 220 }
+  ],
+  3: [
+    { name: 'Mızrakçı', cost: 150, hp: 280, dmg: 65, rng: 40, spd: 1.2, time: 4, xp: 160 },
+    { name: 'Tüfekçi', cost: 200, hp: 190, dmg: 60, rng: 280, spd: 1.0, time: 5, xp: 210, ranged: true },
+    { name: 'Ağır Topçu', cost: 500, hp: 550, dmg: 150, rng: 220, spd: 0.85, time: 9, xp: 480, ranged: true, splash: 50 }
+  ],
+  4: [
+    { name: 'Piyade', cost: 400, hp: 500, dmg: 120, rng: 45, spd: 1.3, time: 4, xp: 400 },
+    { name: 'Komando', cost: 600, hp: 380, dmg: 140, rng: 320, spd: 1.25, time: 5, xp: 550, ranged: true },
+    { name: 'Savaş Tankı', cost: 1500, hp: 1400, dmg: 350, rng: 260, spd: 0.9, time: 10, xp: 1200, ranged: true, splash: 70 }
+  ],
+  5: [
+    { name: 'Siber Savaşçı', cost: 1200, hp: 1300, dmg: 320, rng: 50, spd: 1.45, time: 4, xp: 1000 },
+    { name: 'Plazma Nişancı', cost: 2000, hp: 950, dmg: 420, rng: 360, spd: 1.3, time: 5, xp: 1600, ranged: true },
+    { name: 'Süper Titan Mech', cost: 4500, hp: 3500, dmg: 850, rng: 300, spd: 0.95, time: 12, xp: 3200, ranged: true, splash: 100 }
   ]
 };
 
-function hostGame() {
-  initAudio();
-  const statusEl = document.getElementById("roomStatus");
+const TURRET_TYPES = {
+  1: [
+    { name: 'Sapan Kule', cost: 100, dmg: 18, rng: 230, rate: 1.5, type: 'bullet' },
+    { name: 'Mancınık', cost: 250, dmg: 45, rng: 290, rate: 2.8, type: 'rock', splash: 45 },
+    { name: 'Ateş Kulesi', cost: 500, dmg: 80, rng: 200, rate: 1.2, type: 'fire' }
+  ],
+  2: [
+    { name: 'Kundak Yay', cost: 200, dmg: 38, rng: 260, rate: 1.4, type: 'bullet' },
+    { name: 'Büyük Mancınık', cost: 500, dmg: 100, rng: 310, rate: 3.0, type: 'rock', splash: 55 },
+    { name: 'Alev Fırtınası', cost: 1000, dmg: 180, rng: 240, rate: 1.3, type: 'fire' }
+  ],
+  3: [
+    { name: 'Tekli Top', cost: 600, dmg: 110, rng: 290, rate: 1.8, type: 'bullet' },
+    { name: 'Ağır Havan', cost: 1200, dmg: 260, rng: 340, rate: 3.2, type: 'rock', splash: 65 },
+    { name: 'Çoklu Namlu', cost: 2500, dmg: 380, rng: 270, rate: 1.2, type: 'fire' }
+  ],
+  4: [
+    { name: 'Gatling Silahı', cost: 1500, dmg: 220, rng: 320, rate: 0.8, type: 'bullet' },
+    { name: 'Füze Rampası', cost: 3500, dmg: 550, rng: 380, rate: 2.9, type: 'missile', splash: 80 },
+    { name: 'Lazer Taret', cost: 7000, dmg: 850, rng: 310, rate: 1.1, type: 'laser' }
+  ],
+  5: [
+    { name: 'Plazma Topu', cost: 4000, dmg: 550, rng: 350, rate: 1.0, type: 'laser' },
+    { name: 'Anti-Madde Topu', cost: 9000, dmg: 1400, rng: 420, rate: 3.0, type: 'missile', splash: 110 },
+    { name: 'Kıyamet Işını', cost: 18000, dmg: 2400, rng: 370, rate: 1.4, type: 'laser' }
+  ]
+};
+
+const SLOT_COSTS = [0, 1000, 3000, 7500];
+
+// --- AUDIO SYNTHESIZER (GLORIOUS MORNING THEME & SFX) ---
+let audioCtx = null;
+function getAudio() {
+  if (!audioCtx) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (AudioContext) audioCtx = new AudioContext();
+  }
+  return audioCtx;
+}
+
+function playSfx(type) {
+  try {
+    const actx = getAudio();
+    if (!actx) return;
+    const now = actx.currentTime;
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.connect(gain);
+    gain.connect(actx.destination);
+
+    if (type === 'hit') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(30, now + 0.08);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.08);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    } else if (type === 'shoot') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(500, now);
+      osc.frequency.exponentialRampToValueAtTime(120, now + 0.12);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.12);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } else if (type === 'explode') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(90, now);
+      osc.frequency.linearRampToValueAtTime(20, now + 0.35);
+      gain.gain.setValueAtTime(0.3, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    } else if (type === 'evolve') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(260, now);
+      osc.frequency.linearRampToValueAtTime(650, now + 0.4);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.45);
+      osc.start(now);
+      osc.stop(now + 0.45);
+    }
+  } catch(e) {}
+}
+
+const MELODY = [
+  {f: 329.63, d: 0.25}, {f: 392.00, d: 0.25}, {f: 440.00, d: 0.25}, {f: 493.88, d: 0.5},
+  {f: 440.00, d: 0.25}, {f: 392.00, d: 0.25}, {f: 329.63, d: 0.5},
+  {f: 293.66, d: 0.25}, {f: 329.63, d: 0.25}, {f: 392.00, d: 0.25}, {f: 440.00, d: 0.5},
+  {f: 392.00, d: 0.25}, {f: 329.63, d: 0.25}, {f: 293.66, d: 0.5},
+  {f: 261.63, d: 0.25}, {f: 293.66, d: 0.25}, {f: 329.63, d: 0.25}, {f: 392.00, d: 0.5},
+  {f: 329.63, d: 0.25}, {f: 293.66, d: 0.25}, {f: 246.94, d: 0.5},
+  {f: 220.00, d: 0.25}, {f: 261.63, d: 0.25}, {f: 293.66, d: 0.25}, {f: 329.63, d: 0.75}
+];
+let bgmStep = 0;
+let isBgmPlaying = false;
+
+function scheduleNextBgmNote() {
+  if (!isBgmPlaying) return;
+  const actx = getAudio();
+  if (!actx) return;
+  if (actx.state === 'suspended') actx.resume();
+
+  const note = MELODY[bgmStep % MELODY.length];
+  const dur = note.d * 0.85;
+
+  try {
+    const now = actx.currentTime;
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(note.f, now);
+    gain.gain.setValueAtTime(0.04, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(actx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  } catch(e) {}
+
+  bgmStep++;
+  setTimeout(scheduleNextBgmNote, dur * 1000);
+}
+
+function playBGM() {
+  getAudio();
+  if (!isBgmPlaying) {
+    isBgmPlaying = true;
+    bgmStep = 0;
+    scheduleNextBgmNote();
+  }
+}
+
+// --- STATE & NETWORKING ---
+let isBotGame = false;
+let botDiff = 'normal';
+let playerRole = 'p1'; // 'p1' = host, 'p2' = client
+let peer = null;
+let conn = null;
+let state = null;
+let lastTime = 0;
+let syncInterval = null;
+let screenShake = 0;
+
+function createInitialState() {
+  return {
+    p1: {
+      age: 1, gold: 175, xp: 0, hp: 500, maxHp: 500,
+      queue: [], queueTimer: 0,
+      turretSlots: 1,
+      turrets: [null, null, null, null],
+      specialCd: 0,
+      taunt: null, tauntTimer: 0
+    },
+    p2: {
+      age: 1, gold: 175, xp: 0, hp: 500, maxHp: 500,
+      queue: [], queueTimer: 0,
+      turretSlots: 1,
+      turrets: [null, null, null, null],
+      specialCd: 0,
+      taunt: null, tauntTimer: 0
+    },
+    units: [],
+    projectiles: [],
+    particles: [],
+    floaters: [],
+    effects: [],
+    winner: null
+  };
+}
+
+// --- FAILSAFE MULTI-CDN PEER LOADER ---
+function loadPeerJS() {
+  return new Promise((resolve, reject) => {
+    if (window.Peer) return resolve(window.Peer);
+    const cdns = [
+      'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js',
+      'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+      'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
+    ];
+    let idx = 0;
+    function tryNext() {
+      if (idx >= cdns.length) {
+        return reject(new Error('Kütüphane yüklenemedi. İnternetinizi kontrol edin.'));
+      }
+      const s = document.createElement('script');
+      s.src = cdns[idx++];
+      s.onload = () => resolve(window.Peer);
+      s.onerror = () => tryNext();
+      document.head.appendChild(s);
+    }
+    tryNext();
+  });
+}
+
+// --- GAME LIFECYCLE ---
+function startGameplay() {
+  document.getElementById('lobby').style.display = 'none';
+  document.getElementById('hud').style.display = 'flex';
+  state = createInitialState();
+  lastTime = performance.now();
+  playBGM();
+  updateHUDButtons();
+  requestAnimationFrame(gameLoop);
+
+  if (playerRole === 'p1' && !isBotGame) {
+    syncInterval = setInterval(() => {
+      if (conn && conn.open && state) {
+        conn.send({ type: 'sync', state: sanitizeState(state) });
+      }
+    }, 45);
+  }
+}
+
+function sanitizeState(s) {
+  // Transfer lightweight state object
+  return {
+    p1: s.p1,
+    p2: s.p2,
+    units: s.units.map(u => ({
+      id: u.id, owner: u.owner, age: u.age, unitIdx: u.unitIdx,
+      x: Math.round(u.x), hp: Math.round(u.hp), maxHp: u.maxHp,
+      state: u.state, hitTimer: u.hitTimer
+    })),
+    projectiles: s.projectiles.map(pr => ({
+      x: Math.round(pr.x), y: Math.round(pr.y), type: pr.type
+    })),
+    winner: s.winner
+  };
+}
+
+// --- BOT MODE ---
+function startBot(diff) {
+  isBotGame = true;
+  botDiff = diff;
+  playerRole = 'p1';
+  document.getElementById('p1-label').innerText = 'Sen (Sol)';
+  document.getElementById('p2-label').innerText = 'Bot (' + diff.toUpperCase() + ')';
+  startGameplay();
+}
+
+// --- MULTIPLAYER HOST / JOIN ---
+async function hostGame() {
+  const statusEl = document.getElementById('lobby-status');
+  statusEl.innerText = 'Bağlantı kütüphanesi yükleniyor...';
+
+  try {
+    await loadPeerJS();
+  } catch(e) {
+    statusEl.innerText = 'Hata: Kütüphaneye ulaşılamadı!';
+    alert('PeerJS yüklenemedi: ' + e.message);
+    return;
+  }
+
   const code = Math.floor(1000 + Math.random() * 9000).toString();
-  statusEl.innerText = "Oda açılıyor...";
-  if (peer) peer.destroy();
+  const peerId = 'aow1v1-' + code;
+  statusEl.innerText = 'Oda kuruluyor... (Kod: ' + code + ')';
 
-  peer = new Peer("aow1v1-" + code, { config: ICE_CONFIG });
-  peer.on("open", () => {
-    statusEl.innerHTML = `✅ ODA KODUNUZ: <span style="font-size:20px;color:#10b981;font-weight:900;">${code}</span> (Arkadaşına ver)`;
+  try {
+    peer = new window.Peer(peerId, {
+      config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+    });
+  } catch(e) {
+    statusEl.innerText = 'Oda açılamadı: ' + e;
+    return;
+  }
+
+  peer.on('open', () => {
+    statusEl.innerHTML = `<span style="color:#10b981; font-weight:800;">ODA HAZIR! KOD: ${code}</span><br><span style="font-size:12px;color:#94a3b8;">Arkadaşının bu kodu girmesini bekle...</span>`;
   });
-  peer.on("connection", (c) => {
-    conn = c; gameMode = "host"; myTeam = 1;
-    setupPeerEvents();
+
+  peer.on('connection', (c) => {
+    conn = c;
+    setupConnection();
+    playerRole = 'p1';
+    isBotGame = false;
+    document.getElementById('p1-label').innerText = 'Sen (Host)';
+    document.getElementById('p2-label').innerText = 'Rakip (Katıldı)';
+    startGameplay();
   });
-  peer.on("error", () => { statusEl.innerText = "Bağlantı hatası, tekrar dene."; });
+
+  peer.on('error', (err) => {
+    statusEl.innerText = 'Hata: ' + err.type;
+  });
 }
 
-function joinGame() {
-  initAudio();
-  const code = document.getElementById("joinCode").value.trim();
-  const statusEl = document.getElementById("roomStatus");
-  if (code.length !== 4) { statusEl.innerText = "Lütfen 4 haneli kodu gir!"; return; }
-  statusEl.innerText = "Odaya bağlanılıyor...";
-  if (peer) peer.destroy();
+async function joinGame() {
+  const codeInput = document.getElementById('join-code').value.trim();
+  const statusEl = document.getElementById('lobby-status');
 
-  peer = new Peer(undefined, { config: ICE_CONFIG });
-  peer.on("open", () => {
-    conn = peer.connect("aow1v1-" + code, { reliable: true });
-    gameMode = "client"; myTeam = 2;
-    setupPeerEvents();
+  if (!codeInput || codeInput.length !== 4) {
+    alert('Lütfen 4 haneli geçerli oda kodunu girin!');
+    return;
+  }
+
+  statusEl.innerText = 'Kütüphane hazırlanıyor...';
+  try {
+    await loadPeerJS();
+  } catch(e) {
+    statusEl.innerText = 'Hata: Kütüphane yüklenemedi!';
+    return;
+  }
+
+  statusEl.innerText = 'Odaya bağlanılıyor...';
+  const myPeerId = 'aow1v1-c-' + Math.floor(1000 + Math.random() * 9000);
+
+  try {
+    peer = new window.Peer(myPeerId, {
+      config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+    });
+  } catch(e) {
+    statusEl.innerText = 'Peer oluşturulamadı: ' + e;
+    return;
+  }
+
+  peer.on('open', () => {
+    const hostPeerId = 'aow1v1-' + codeInput;
+    conn = peer.connect(hostPeerId, { reliable: true });
+    setupConnection();
   });
-  peer.on("error", () => { statusEl.innerText = "Oda bulunamadı!"; });
+
+  peer.on('error', (err) => {
+    statusEl.innerText = 'Bağlantı hatası: ' + err.type;
+  });
 }
 
-function setupPeerEvents() {
-  conn.on("open", () => resetMatch());
-  conn.on("data", (msg) => {
-    if (gameMode === "host" && msg.type === "cmd") executeCommand(2, msg.cmd);
-    else if (gameMode === "client") {
-      if (msg.type === "state") applyNetworkState(msg.state);
-      else if (msg.type === "sfx") playSfx(msg.sfx);
-      else if (msg.type === "rematch") resetMatch();
-      else if (msg.type === "taunt") displayTaunt(msg.team, msg.text);
+function setupConnection() {
+  conn.on('open', () => {
+    if (playerRole !== 'p1') {
+      playerRole = 'p2';
+      isBotGame = false;
+      document.getElementById('p1-label').innerText = 'Host';
+      document.getElementById('p2-label').innerText = 'Sen (P2)';
+      startGameplay();
     }
-    if (gameMode === "host" && msg.type === "taunt") {
-      displayTaunt(2, msg.text);
-      conn.send({ type: "taunt", team: 2, text: msg.text });
+  });
+
+  conn.on('data', (data) => {
+    if (data.type === 'sync' && playerRole === 'p2') {
+      if (!state) state = createInitialState();
+      state.p1 = data.state.p1;
+      state.p2 = data.state.p2;
+      state.units = data.state.units;
+      state.projectiles = data.state.projectiles;
+      state.winner = data.state.winner;
+      if (state.winner) showGameOver(state.winner);
+    } else if (data.type === 'action' && playerRole === 'p1') {
+      handlePlayerAction('p2', data.action, data.payload);
+    } else if (data.type === 'rematch') {
+      state = createInitialState();
+      document.getElementById('gameover-modal').classList.remove('active');
     }
   });
-  conn.on("close", () => {
-    if (gameState === "playing") { alert("Rakibin oyundan ayrıldı!"); location.reload(); }
-  });
 }
 
-function startSinglePlayer(diff) {
-  initAudio();
-  gameMode = "single"; myTeam = 1; aiDifficulty = diff;
-  resetMatch();
-}
-
-function requestRematch() {
-  if (gameMode === "single") resetMatch();
-  else if (conn && conn.open) {
-    if (gameMode === "host") { conn.send({ type: "rematch" }); resetMatch(); }
-    else conn.send({ type: "cmd", cmd: { act: "rematch" } });
+function sendAction(action, payload) {
+  if (playerRole === 'p1' || isBotGame) {
+    handlePlayerAction(playerRole, action, payload);
+  } else if (conn && conn.open) {
+    conn.send({ type: 'action', action, payload });
   }
 }
 
-function sendTaunt(text) {
-  if (gameState !== "playing") return;
-  initAudio();
-  displayTaunt(myTeam, text);
-  if (gameMode === "client" && conn && conn.open) conn.send({ type: "taunt", text });
-  else if (gameMode === "host" && conn && conn.open) conn.send({ type: "taunt", team: 1, text });
-}
+function handlePlayerAction(pKey, action, payload) {
+  if (!state || state.winner) return;
+  const p = state[pKey];
+  const oppKey = pKey === 'p1' ? 'p2' : 'p1';
 
-function displayTaunt(team, text) {
-  const x = team === 1 ? 140 : WORLD_W - 140;
-  effects.push({ type: "tauntBubble", team, x, y: GROUND_Y - 140, text, t: 0, maxT: 2.8 });
-  triggerSfx("click");
-}
-
-// ============================================================================
-// 4. MEKANİKLER & KOMUTLAR
-// ============================================================================
-function sendPlayerCommand(cmd) {
-  if (gameState !== "playing") return;
-  if (gameMode === "client") {
-    if (conn && conn.open) conn.send({ type: "cmd", cmd });
-  } else {
-    executeCommand(myTeam, cmd);
-  }
-}
-
-function triggerSfx(name) {
-  playSfx(name);
-  if (gameMode === "host" && conn && conn.open) conn.send({ type: "sfx", sfx: name });
-}
-
-function executeCommand(team, cmd) {
-  if (cmd.act === "rematch" && gameMode === "host") {
-    conn.send({ type: "rematch" }); resetMatch(); return;
-  }
-  const p = players[team];
-  const ageData = AGES[p.age];
-
-  if (cmd.act === "buyUnit") {
-    const uDef = ageData.units[cmd.idx];
-    if (!uDef || p.queue.length >= 5 || p.gold < uDef.cost) return;
-    p.gold -= uDef.cost;
-    p.queue.push({ age: p.age, idx: cmd.idx, time: 0, total: uDef.train });
-    triggerSfx("click");
-  } else if (cmd.act === "buyTurret") {
-    const tDef = ageData.turrets[cmd.idx];
-    const slot = cmd.slot;
-    if (!tDef || slot < 0 || slot >= p.slots || p.turrets[slot] !== null || p.gold < tDef.cost) return;
-    p.gold -= tDef.cost;
-    p.turrets[slot] = { age: p.age, idx: cmd.idx, cd: 0 };
-    triggerSfx("click");
-  } else if (cmd.act === "sellTurret") {
-    const slot = cmd.slot;
-    const t = p.turrets[slot];
-    if (!t) return;
-    const tDef = AGES[t.age].turrets[t.idx];
-    p.gold += Math.floor(tDef.cost * 0.5);
-    p.turrets[slot] = null;
-    triggerSfx("click");
-  } else if (cmd.act === "addSlot") {
-    if (p.slots >= 4) return;
-    const cost = SLOT_COSTS[p.slots];
-    if (p.gold < cost) return;
-    p.gold -= cost;
-    p.slots++;
-    triggerSfx("evolve");
-  } else if (cmd.act === "evolve") {
-    if (p.age >= 4 || p.xp < ageData.xpNext) return;
-    const oldMax = p.maxHp;
-    p.age++;
-    p.maxHp = AGES[p.age].maxHp;
-    p.hp += (p.maxHp - oldMax);
-    triggerSfx("evolve");
-    effects.push({ type: "evolvePillar", x: team === 1 ? 80 : WORLD_W - 80, y: GROUND_Y, t: 0, maxT: 1.2 });
-  } else if (cmd.act === "special") {
-    if (p.specialCd > 0) return;
-    p.specialCd = p.specialMax;
-    launchSpecialPower(team, p.age);
-  }
-}
-
-function launchSpecialPower(team, age) {
-  const spec = AGES[age].specialType;
-  const dir = team === 1 ? 1 : -1;
-
-  if (spec === "meteor") {
-    triggerSfx("boom");
-    for (let i = 0; i < 15; i++) {
-      const targetX = 180 + Math.random() * (WORLD_W - 360);
-      projectiles.push({
-        kind: "meteor", team,
-        x: targetX - dir * 180, y: -40 - i * 55,
-        vx: dir * 160, vy: 360, dmg: 100, splash: 70
-      });
+  if (action === 'buyUnit') {
+    const uData = UNIT_TYPES[p.age][payload.idx];
+    if (p.gold >= uData.cost && p.queue.length < 5) {
+      p.gold -= uData.cost;
+      p.queue.push({ ...uData, age: p.age, unitIdx: payload.idx });
     }
-  } else if (spec === "arrows") {
-    triggerSfx("shoot");
-    for (let i = 0; i < 30; i++) {
-      const targetX = 170 + Math.random() * (WORLD_W - 340);
-      projectiles.push({
-        kind: "arrowRain", team,
-        x: targetX - dir * 90, y: -20 - i * 28,
-        vx: dir * 110, vy: 460, dmg: 75, splash: 35
-      });
+  } else if (action === 'buyTurret') {
+    const tData = TURRET_TYPES[p.age][payload.turretIdx];
+    if (p.gold >= tData.cost && payload.slotIdx < p.turretSlots) {
+      p.gold -= tData.cost;
+      p.turrets[payload.slotIdx] = { ...tData, age: p.age, timer: 0 };
+      playSfx('evolve');
     }
-  } else if (spec === "heal") {
-    triggerSfx("evolve");
-    for (const u of units) {
-      if (u.team === team) {
-        u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.7));
-        effects.push({ type: "healSparkle", x: u.x, y: u.y, t: 0, maxT: 0.9 });
+  } else if (action === 'sellTurret') {
+    const lastFilled = p.turrets.map((t, i) => t ? i : -1).filter(i => i !== -1).pop();
+    if (lastFilled !== undefined && p.turrets[lastFilled]) {
+      p.gold += Math.floor(p.turrets[lastFilled].cost * 0.7);
+      p.turrets[lastFilled] = null;
+      playSfx('hit');
+    }
+  } else if (action === 'addSlot') {
+    if (p.turretSlots < 4) {
+      const cost = SLOT_COSTS[p.turretSlots];
+      if (p.gold >= cost) {
+        p.gold -= cost;
+        p.turretSlots++;
+        playSfx('evolve');
       }
     }
-  } else if (spec === "airstrike") {
-    triggerSfx("boom");
-    planes.push({
-      kind: "bomber", team,
-      x: team === 1 ? -80 : WORLD_W + 80,
-      y: 110, vx: dir * 440, dropTimer: 0
-    });
-  } else if (spec === "laser") {
-    triggerSfx("laser");
-    planes.push({
-      kind: "orbital", team,
-      x: team === 1 ? 200 : WORLD_W - 200,
-      y: 0, vx: dir * 350, tickTimer: 0
-    });
+  } else if (action === 'evolve') {
+    if (p.age < 5 && p.xp >= AGES[p.age].xpReq) {
+      p.age++;
+      p.maxHp = AGES[p.age].baseHp;
+      p.hp = Math.min(p.maxHp, p.hp + 500);
+      playSfx('evolve');
+      screenShake = 12;
+      updateHUDButtons();
+    }
+  } else if (action === 'special') {
+    if (p.specialCd <= 0) {
+      p.specialCd = 45; // 45 seconds cooldown
+      triggerSpecialEffect(pKey, p.age);
+    }
+  } else if (action === 'taunt') {
+    p.taunt = payload.msg;
+    p.tauntTimer = 3;
   }
 }
 
-function spawnUnit(team, age, idx) {
-  const def = AGES[age].units[idx];
-  units.push({
-    uid: nextUnitId++,
-    team, age, idx, id: def.id,
-    x: team === 1 ? 125 : WORLD_W - 125,
-    hp: def.hp, maxHp: def.hp,
-    dmg: def.dmg, range: def.range,
-    speed: def.speed * 60, rate: def.rate, melee: def.melee,
-    proj: def.proj || null, splash: def.splash || 0,
-    cost: def.cost, atkCd: 0, anim: 0, state: "walk",
-    hitFlash: 0, squash: 0
-  });
+function triggerSpecialEffect(pKey, age) {
+  playSfx('explode');
+  screenShake = 20;
+
+  if (age === 1) { // Meteor Shower
+    for (let i = 0; i < 8; i++) {
+      setTimeout(() => {
+        const x = 300 + Math.random() * (GAME_WIDTH - 600);
+        state.projectiles.push({
+          x: x - 150, y: -50, vx: 200, vy: 500, dmg: 140, type: 'meteor', splash: 90
+        });
+      }, i * 200);
+    }
+  } else if (age === 2) { // Arrow Rain
+    for (let i = 0; i < 15; i++) {
+      setTimeout(() => {
+        const x = 200 + Math.random() * (GAME_WIDTH - 400);
+        state.projectiles.push({
+          x: x - 80, y: -20, vx: 120, vy: 400, dmg: 70, type: 'bullet'
+        });
+      }, i * 100);
+    }
+  } else if (age === 3) { // Holy Heal
+    state[pKey].hp = Math.min(state[pKey].maxHp, state[pKey].hp + 800);
+    state.units.filter(u => u.owner === pKey).forEach(u => u.hp = Math.min(u.maxHp, u.hp + 200));
+  } else if (age === 4) { // Bomber Airstrike
+    for (let i = 0; i < 6; i++) {
+      setTimeout(() => {
+        const x = pKey === 'p1' ? 400 + i * 280 : GAME_WIDTH - 400 - i * 280;
+        state.projectiles.push({
+          x, y: 0, vx: 0, vy: 450, dmg: 350, type: 'missile', splash: 100
+        });
+      }, i * 250);
+    }
+  } else if (age === 5) { // Orbital Ion Ray
+    const opp = pKey === 'p1' ? 'p2' : 'p1';
+    state.units.filter(u => u.owner === opp).forEach(u => {
+      u.hp -= 800;
+      u.hitTimer = 0.5;
+    });
+    state[opp].hp -= 500;
+  }
 }
 
-function updateSimulation(dt) {
-  if (gameState !== "playing") return;
+// --- GAME LOOP & SIMULATION ---
+function gameLoop(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.1);
+  lastTime = now;
 
-  for (const team of [1, 2]) {
-    const p = players[team];
-    const ageMult = team === 2 && gameMode === "single" ? aiDifficulty : 1;
-    p.gold += AGES[p.age].passiveGold * ageMult * dt;
-    if (p.specialCd > 0) p.specialCd = Math.max(0, p.specialCd - dt);
+  if (state && !state.winner) {
+    if (playerRole === 'p1' || isBotGame) {
+      updateSim(dt);
+      if (isBotGame) updateBot(dt);
+    }
+  }
 
-    // Yumuşak can barı interpolasyonu
-    p.smoothHp += (p.hp - p.smoothHp) * dt * 8;
+  render();
+  updateHUD();
+  requestAnimationFrame(gameLoop);
+}
+
+function updateSim(dt) {
+  // Update Cooldowns & Queues
+  ['p1', 'p2'].forEach(pKey => {
+    const p = state[pKey];
+    p.gold += dt * (2.8 + p.age * 0.8);
+    if (p.specialCd > 0) p.specialCd -= dt;
+    if (p.tauntTimer > 0) p.tauntTimer -= dt;
 
     if (p.queue.length > 0) {
-      p.queue[0].time += dt;
-      if (p.queue[0].time >= p.queue[0].total) {
-        const item = p.queue.shift();
-        spawnUnit(team, item.age, item.idx);
+      p.queueTimer += dt;
+      if (p.queueTimer >= p.queue[0].time) {
+        const spawned = p.queue.shift();
+        p.queueTimer = 0;
+        spawnUnit(pKey, spawned);
+      }
+    } else {
+      p.queueTimer = 0;
+    }
+  });
+
+  // Turrets Shooting
+  ['p1', 'p2'].forEach(pKey => {
+    const p = state[pKey];
+    const oppKey = pKey === 'p1' ? 'p2' : 'p1';
+    const baseX = pKey === 'p1' ? 120 : GAME_WIDTH - 120;
+    const oppBaseX = pKey === 'p1' ? GAME_WIDTH - 120 : 120;
+
+    p.turrets.forEach((t, sIdx) => {
+      if (!t) return;
+      t.timer = (t.timer || 0) + dt;
+      if (t.timer >= t.rate) {
+        const mountY = GROUND_Y - 95 - (sIdx * 42);
+        // Find nearest opponent unit or base
+        const targets = state.units.filter(u => u.owner === oppKey);
+        let target = targets.find(u => Math.abs(u.x - baseX) <= t.rng);
+
+        if (target) {
+          t.timer = 0;
+          fireTurret(pKey, baseX, mountY, target.x, target.y || GROUND_Y - 30, t);
+        } else if (Math.abs(oppBaseX - baseX) <= t.rng) {
+          t.timer = 0;
+          fireTurret(pKey, baseX, mountY, oppBaseX, GROUND_Y - 80, t);
+        }
+      }
+    });
+  });
+
+  // Units Movement & Combat
+  state.units.sort((a, b) => a.x - b.x);
+  for (let i = 0; i < state.units.length; i++) {
+    const u = state[i];
+    u.animTimer = (u.animTimer || 0) + dt;
+    if (u.hitTimer > 0) u.hitTimer -= dt;
+
+    const dir = u.owner === 'p1' ? 1 : -1;
+    const oppKey = u.owner === 'p1' ? 'p2' : 'p1';
+    const oppBaseX = u.owner === 'p1' ? GAME_WIDTH - 100 : 100;
+
+    // Check front friendly unit collision
+    let frontBlocked = false;
+    for (let j = 0; j < state.units.length; j++) {
+      if (i === j) continue;
+      const other = state[j];
+      if (other.owner === u.owner) {
+        const dist = (other.x - u.x) * dir;
+        if (dist > 0 && dist < 36) { frontBlocked = true; break; }
       }
     }
 
-    const baseX = team === 1 ? 82 : WORLD_W - 82;
-    for (let s = 0; s < p.slots; s++) {
-      const t = p.turrets[s];
-      if (!t) continue;
-      t.cd = Math.max(0, t.cd - dt);
-      if (t.cd <= 0) {
-        const tDef = AGES[t.age].turrets[t.idx];
-        const turretY = GROUND_Y - 105 - s * 42;
-        let bestEnemy = null, bestDist = Infinity;
-        for (const u of units) {
-          if (u.team !== team) {
-            const d = Math.abs(u.x - baseX);
-            if (d <= tDef.range && d < bestDist) { bestDist = d; bestEnemy = u; }
+    // Check enemy target
+    let enemyTarget = null;
+    let minEnemyDist = u.rng;
+    for (let j = 0; j < state.units.length; j++) {
+      const other = state[j];
+      if (other.owner === oppKey) {
+        const dist = (other.x - u.x) * dir;
+        if (dist > 0 && dist <= minEnemyDist) {
+          minEnemyDist = dist;
+          enemyTarget = other;
+        }
+      }
+    }
+
+    // Check enemy base in range
+    const distToBase = (oppBaseX - u.x) * dir;
+    const baseTarget = distToBase > 0 && distToBase <= u.rng;
+
+    if (enemyTarget || baseTarget) {
+      u.state = 'attack';
+      u.atkTimer = (u.atkTimer || 0) + dt;
+      if (u.atkTimer >= 1.0) {
+        u.atkTimer = 0;
+        if (u.ranged) {
+          playSfx('shoot');
+          state.projectiles.push({
+            x: u.x + dir * 18, y: GROUND_Y - 35,
+            vx: dir * 380, vy: -50,
+            dmg: u.dmg, owner: u.owner, type: 'bullet', splash: u.splash || 0
+          });
+        } else {
+          playSfx('hit');
+          if (enemyTarget) {
+            enemyTarget.hp -= u.dmg;
+            enemyTarget.hitTimer = 0.2;
+            spawnDamageFloater(enemyTarget.x, GROUND_Y - 50, u.dmg);
+          } else if (baseTarget) {
+            state[oppKey].hp -= u.dmg;
+            spawnDamageFloater(oppBaseX, GROUND_Y - 100, u.dmg);
           }
         }
-        if (bestEnemy) {
-          t.cd = tDef.rate;
-          fireProjectile(team, baseX, turretY, bestEnemy.x, GROUND_Y - 22, tDef.proj, tDef.dmg, tDef.splash || 0);
-        }
       }
-    }
-  }
-
-  if (gameMode === "single") updateAI(dt);
-
-  const team1Units = units.filter(u => u.team === 1).sort((a, b) => b.x - a.x);
-  const team2Units = units.filter(u => u.team === 2).sort((a, b) => a.x - b.x);
-
-  processTeamUnits(team1Units, team2Units, 1, dt);
-  processTeamUnits(team2Units, team1Units, 2, dt);
-
-  updateProjectiles(dt);
-  updatePlanes(dt);
-
-  // Parçacıklar
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const pt = particles[i];
-    pt.x += pt.vx * dt;
-    pt.y += pt.vy * dt;
-    pt.vy += (pt.g || 0) * dt;
-    pt.life -= dt;
-    if (pt.life <= 0) particles.splice(i, 1);
-  }
-
-  // Ölen Askerler
-  for (let i = units.length - 1; i >= 0; i--) {
-    const u = units[i];
-    if (u.hp <= 0) {
-      const killerTeam = u.team === 1 ? 2 : 1;
-      const goldReward = Math.round(u.cost * 1.3);
-      const xpReward = Math.round(u.cost * 2.1);
-      players[killerTeam].gold += goldReward;
-      players[killerTeam].xp += xpReward;
-      players[u.team].xp += Math.round(u.cost * 0.45);
-
-      spawnBloodDebris(u.x, GROUND_Y - 20);
-      effects.push({ type: "goldText", x: u.x, y: GROUND_Y - 45, text: "+" + goldReward + "$", t: 0, maxT: 0.9 });
-      units.splice(i, 1);
-    }
-  }
-
-  for (let i = effects.length - 1; i >= 0; i--) {
-    effects[i].t += dt;
-    if (effects[i].t >= effects[i].maxT) effects.splice(i, 1);
-  }
-
-  if (players[1].hp <= 0 || players[2].hp <= 0) {
-    endGame(players[1].hp <= 0 ? 2 : 1);
-  }
-}
-
-function processTeamUnits(myUnits, enemyUnits, team, dt) {
-  const dir = team === 1 ? 1 : -1;
-  const enemyBaseX = team === 1 ? WORLD_W - 125 : 125;
-  const enemyTeam = team === 1 ? 2 : 1;
-
-  for (let i = 0; i < myUnits.length; i++) {
-    const u = myUnits[i];
-    u.atkCd = Math.max(0, u.atkCd - dt);
-    if (u.hitFlash > 0) u.hitFlash -= dt * 6;
-    if (u.squash > 0) u.squash -= dt * 5;
-
-    let blockedByAlly = false;
-    if (i > 0) {
-      const allyAhead = myUnits[i - 1];
-      const gap = (allyAhead.x - u.x) * dir;
-      if (gap < 28) blockedByAlly = true;
-    }
-
-    let targetUnit = null;
-    let distToEnemy = Math.abs(enemyBaseX - u.x);
-    let hittingBase = true;
-
-    if (enemyUnits.length > 0) {
-      const frontEnemy = enemyUnits[0];
-      const d = (frontEnemy.x - u.x) * dir;
-      if (d < distToEnemy) {
-        distToEnemy = Math.max(0, d);
-        targetUnit = frontEnemy;
-        hittingBase = false;
-      }
-    }
-
-    const inAttackRange = distToEnemy <= u.range;
-    const inMeleeBlock = distToEnemy <= 32;
-
-    let canWalk = !blockedByAlly && !inMeleeBlock;
-    if (!u.melee && inAttackRange && !blockedByAlly && distToEnemy <= u.range * 0.78) {
-      canWalk = false;
-    }
-
-    if (canWalk) {
-      u.x += dir * u.speed * dt;
-      u.state = "walk";
-      u.anim += dt * 8;
+    } else if (!frontBlocked) {
+      u.state = 'walk';
+      u.x += dir * u.spd * 45 * dt;
     } else {
-      u.state = inAttackRange ? "attack" : "idle";
-      if (inAttackRange) u.anim += dt * 7;
-    }
-
-    if (inAttackRange && u.atkCd <= 0) {
-      u.atkCd = u.rate;
-      u.squash = 0.35; // Vuruş esnemesi
-      if (u.melee) {
-        triggerSfx("hit");
-        const isCrit = Math.random() < 0.2;
-        const totalDmg = isCrit ? Math.round(u.dmg * 1.5) : u.dmg;
-
-        if (hittingBase) {
-          players[enemyTeam].hp = Math.max(0, players[enemyTeam].hp - totalDmg);
-          addScreenShake(3);
-          spawnHitSparks(enemyBaseX, GROUND_Y - 50, isCrit);
-          effects.push({ type: "dmgNum", x: enemyBaseX, y: GROUND_Y - 70, text: "-" + totalDmg, crit: isCrit, t: 0, maxT: 0.75 });
-        } else if (targetUnit) {
-          targetUnit.hp -= totalDmg;
-          targetUnit.hitFlash = 1;
-          spawnHitSparks(targetUnit.x, GROUND_Y - 24, isCrit);
-          effects.push({ type: "dmgNum", x: targetUnit.x, y: GROUND_Y - 50, text: "-" + totalDmg, crit: isCrit, t: 0, maxT: 0.75 });
-        }
-      } else {
-        const tx = hittingBase ? enemyBaseX : targetUnit.x;
-        fireProjectile(team, u.x + dir * 12, GROUND_Y - 28, tx, GROUND_Y - 24, u.proj, u.dmg, u.splash);
-      }
+      u.state = 'idle';
     }
   }
-}
 
-function fireProjectile(team, sx, sy, tx, ty, kind, dmg, splash) {
-  if (kind === "plasma" || kind === "ion") triggerSfx("laser");
-  else if (kind === "cannonball" || kind === "shell") triggerSfx("boom");
-  else triggerSfx("shoot");
-
-  const dx = tx - sx;
-  const dist = Math.max(20, Math.abs(dx));
-  let speed = 440;
-  let vy = (ty - sy) / (dist / speed);
-
-  if (kind === "rock" || kind === "boulder" || kind === "fireball" || kind === "egg") {
-    speed = 330;
-    const flightT = dist / speed;
-    vy = ((ty - sy) / flightT) - 0.5 * 380 * flightT;
-  }
-
-  projectiles.push({
-    kind, team, x: sx, y: sy,
-    vx: Math.sign(dx || (team === 1 ? 1 : -1)) * speed,
-    vy,
-    gravity: (kind === "rock" || kind === "boulder" || kind === "fireball" || kind === "egg") ? 380 : 0,
-    dmg, splash: splash || 0, life: 2.5
-  });
-}
-
-function updateProjectiles(dt) {
-  for (let i = projectiles.length - 1; i >= 0; i--) {
-    const pr = projectiles[i];
+  // Projectiles
+  for (let i = state.projectiles.length - 1; i >= 0; i--) {
+    const pr = state.projectiles[i];
     pr.x += pr.vx * dt;
     pr.y += pr.vy * dt;
-    if (pr.gravity) pr.vy += pr.gravity * dt;
-    pr.life = (pr.life || 4) - dt;
+    pr.vy += 220 * dt; // gravity
 
-    // Kuyruk parçacıkları
-    if (Math.random() < 0.6) {
-      particles.push({
-        x: pr.x, y: pr.y,
-        vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20,
-        color: pr.kind === "meteor" || pr.kind === "fireball" ? "#ff7700" : (pr.kind === "plasma" ? "#00ffaa" : "#cbd5e1"),
-        size: Math.random() * 3 + 1, life: 0.25, maxLife: 0.25
-      });
-    }
-
-    const enemyTeam = pr.team === 1 ? 2 : 1;
-    const enemyBaseX = pr.team === 1 ? WORLD_W - 120 : 120;
     let hit = false;
+    const oppKey = pr.owner === 'p1' ? 'p2' : 'p1';
 
-    if (pr.y >= GROUND_Y - 4) {
-      hit = true;
-      if (pr.splash > 0) dealSplashDamage(enemyTeam, pr.x, pr.dmg, pr.splash);
-    } else {
-      for (const u of units) {
-        if (u.team === enemyTeam && Math.abs(u.x - pr.x) < 20 && Math.abs((GROUND_Y - 24) - pr.y) < 30) {
+    // Unit hit check
+    for (let j = 0; j < state.units.length; j++) {
+      const u = state[j];
+      if (!pr.owner || u.owner === oppKey) {
+        if (Math.abs(u.x - pr.x) < 25 && Math.abs((GROUND_Y - 30) - pr.y) < 35) {
           hit = true;
-          if (pr.splash > 0) dealSplashDamage(enemyTeam, pr.x, pr.dmg, pr.splash);
-          else {
+          if (pr.splash) {
+            applySplashDamage(pr.x, pr.dmg, pr.splash, oppKey);
+          } else {
             u.hp -= pr.dmg;
-            u.hitFlash = 1;
-            effects.push({ type: "dmgNum", x: u.x, y: GROUND_Y - 50, text: "-" + pr.dmg, crit: false, t: 0, maxT: 0.65 });
+            u.hitTimer = 0.2;
+            spawnDamageFloater(u.x, GROUND_Y - 50, pr.dmg);
           }
           break;
         }
       }
-      if (!hit && pr.kind !== "meteor" && pr.kind !== "arrowRain" && pr.kind !== "bomb") {
-        if ((pr.team === 1 && pr.x >= enemyBaseX) || (pr.team === 2 && pr.x <= enemyBaseX)) {
-          hit = true;
-          players[enemyTeam].hp = Math.max(0, players[enemyTeam].hp - pr.dmg);
-          effects.push({ type: "dmgNum", x: enemyBaseX, y: GROUND_Y - 80, text: "-" + pr.dmg, crit: false, t: 0, maxT: 0.65 });
-        }
-      }
     }
 
-    if (hit || pr.life <= 0 || pr.x < -100 || pr.x > WORLD_W + 100) {
-      if (hit && (pr.splash > 0 || pr.kind === "meteor" || pr.kind === "bomb")) {
-        effects.push({ type: "modernExplosion", x: pr.x, y: Math.min(GROUND_Y - 8, pr.y), r: pr.splash || 45, t: 0, maxT: 0.45 });
-        addScreenShake(pr.kind === "meteor" ? 8 : 4);
-      } else if (hit) {
-        spawnHitSparks(pr.x, pr.y, false);
-      }
-      projectiles.splice(i, 1);
+    // Base hit check
+    const oppBaseX = pr.owner === 'p1' ? GAME_WIDTH - 100 : 100;
+    if (Math.abs(oppBaseX - pr.x) < 50 && pr.y >= GROUND_Y - 90) {
+      hit = true;
+      state[oppKey].hp -= pr.dmg;
+      spawnDamageFloater(oppBaseX, GROUND_Y - 100, pr.dmg);
     }
+
+    if (hit || pr.y >= GROUND_Y - 10) {
+      state.projectiles.splice(i, 1);
+      createHitParticles(pr.x, pr.y);
+    }
+  }
+
+  // Unit Deaths & Economy Rewards
+  for (let i = state.units.length - 1; i >= 0; i--) {
+    const u = state[i];
+    if (u.hp <= 0) {
+      const killerKey = u.owner === 'p1' ? 'p2' : 'p1';
+      state[killerKey].gold += Math.floor(u.cost * 1.25);
+      state[killerKey].xp += u.xp;
+      createDeathParticles(u.x, GROUND_Y - 30);
+      state.units.splice(i, 1);
+    }
+  }
+
+  // Base Victory / Defeat Check
+  if (state.p1.hp <= 0 && !state.winner) {
+    state.winner = 'p2';
+    showGameOver('p2');
+  } else if (state.p2.hp <= 0 && !state.winner) {
+    state.winner = 'p1';
+    showGameOver('p1');
   }
 }
 
-function dealSplashDamage(enemyTeam, cx, dmg, radius) {
-  for (const u of units) {
-    if (u.team === enemyTeam && Math.abs(u.x - cx) <= radius) {
+function spawnUnit(owner, uData) {
+  const x = owner === 'p1' ? 140 : GAME_WIDTH - 140;
+  state.units.push({
+    id: Math.random().toString(),
+    owner,
+    age: uData.age,
+    unitIdx: uData.unitIdx,
+    name: uData.name,
+    cost: uData.cost,
+    hp: uData.hp,
+    maxHp: uData.hp,
+    dmg: uData.dmg,
+    rng: uData.rng,
+    spd: uData.spd,
+    ranged: !!uData.ranged,
+    splash: uData.splash || 0,
+    xp: uData.xp,
+    x,
+    state: 'walk',
+    animTimer: 0,
+    hitTimer: 0
+  });
+}
+
+function fireTurret(owner, x, y, tx, ty, turret) {
+  playSfx('shoot');
+  const dx = tx - x;
+  const dy = ty - y;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  const spd = 450;
+  state.projectiles.push({
+    x, y,
+    vx: (dx / dist) * spd,
+    vy: (dy / dist) * spd - 60,
+    dmg: turret.dmg,
+    owner,
+    type: turret.type,
+    splash: turret.splash || 0
+  });
+}
+
+function applySplashDamage(x, dmg, radius, oppKey) {
+  playSfx('explode');
+  screenShake = 6;
+  state.units.filter(u => u.owner === oppKey).forEach(u => {
+    if (Math.abs(u.x - x) <= radius) {
       u.hp -= dmg;
-      u.hitFlash = 1;
-      effects.push({ type: "dmgNum", x: u.x, y: GROUND_Y - 50, text: "-" + dmg, crit: false, t: 0, maxT: 0.65 });
+      u.hitTimer = 0.25;
+      spawnDamageFloater(u.x, GROUND_Y - 50, dmg);
     }
+  });
+}
+
+// --- BOT AI ---
+let botSpawnTimer = 0;
+function updateBot(dt) {
+  const p = state.p2;
+  botSpawnTimer += dt;
+
+  const interval = botDiff === 'nightmare' ? 2.5 : (botDiff === 'hard' ? 4.0 : 6.0);
+  if (botSpawnTimer >= interval) {
+    botSpawnTimer = 0;
+    const available = UNIT_TYPES[p.age];
+    let pickIdx = 0;
+    if (botDiff === 'nightmare') {
+      pickIdx = Math.random() < 0.6 ? 2 : 1;
+    } else if (botDiff === 'hard') {
+      pickIdx = Math.random() < 0.4 ? 2 : (Math.random() < 0.5 ? 1 : 0);
+    } else {
+      pickIdx = Math.random() < 0.3 ? 1 : 0;
+    }
+
+    if (p.gold >= available[pickIdx].cost && p.queue.length < 5) {
+      handlePlayerAction('p2', 'buyUnit', { idx: pickIdx });
+    }
+  }
+
+  // Bot Evolve
+  if (p.age < 5 && p.xp >= AGES[p.age].xpReq) {
+    handlePlayerAction('p2', 'evolve');
+  }
+
+  // Bot Special
+  if (p.specialCd <= 0 && state.units.filter(u => u.owner === 'p1').length >= 3) {
+    handlePlayerAction('p2', 'special');
   }
 }
 
-function updatePlanes(dt) {
-  for (let i = planes.length - 1; i >= 0; i--) {
-    const pl = planes[i];
-    pl.x += pl.vx * dt;
-
-    if (pl.kind === "bomber") {
-      pl.dropTimer -= dt;
-      if (pl.dropTimer <= 0 && pl.x > 160 && pl.x < WORLD_W - 160) {
-        pl.dropTimer = 0.16;
-        projectiles.push({
-          kind: "bomb", team: pl.team,
-          x: pl.x, y: pl.y + 15,
-          vx: pl.vx * 0.25, vy: 90, gravity: 480,
-          dmg: 270, splash: 75, life: 3
-        });
-      }
-      if (pl.x < -150 || pl.x > WORLD_W + 150) planes.splice(i, 1);
-    } else if (pl.kind === "orbital") {
-      pl.tickTimer -= dt;
-      if (pl.tickTimer <= 0) {
-        pl.tickTimer = 0.08;
-        const enemyTeam = pl.team === 1 ? 2 : 1;
-        dealSplashDamage(enemyTeam, pl.x, 160, 48);
-        spawnHitSparks(pl.x, GROUND_Y - 10, true);
-        addScreenShake(2.5);
-      }
-      if (pl.x < 160 || pl.x > WORLD_W - 160) planes.splice(i, 1);
-    }
-  }
+// --- VISUAL EFFECTS & PARTICLES ---
+function spawnDamageFloater(x, y, dmg) {
+  if (!state.floaters) state.floaters = [];
+  state.floaters.push({
+    x, y: y - 10,
+    text: '-' + Math.round(dmg),
+    life: 0.8,
+    vy: -40
+  });
 }
 
-function spawnHitSparks(x, y, isCrit) {
-  const count = isCrit ? 12 : 6;
-  for (let i = 0; i < count; i++) {
-    particles.push({
+function createHitParticles(x, y) {
+  if (!state.particles) state.particles = [];
+  for (let i = 0; i < 6; i++) {
+    state.particles.push({
       x, y,
       vx: (Math.random() - 0.5) * 160,
-      vy: -Math.random() * 120 - 20,
-      g: 350,
-      color: isCrit ? "#ffd700" : "#ffeedd",
-      size: Math.random() * 2.5 + 1.5,
-      life: 0.35, maxLife: 0.35
+      vy: (Math.random() - 0.5) * 160,
+      life: 0.4,
+      color: '#f59e0b'
     });
   }
 }
 
-function spawnBloodDebris(x, y) {
-  for (let i = 0; i < 8; i++) {
-    particles.push({
+function createDeathParticles(x, y) {
+  if (!state.particles) state.particles = [];
+  for (let i = 0; i < 12; i++) {
+    state.particles.push({
       x, y,
-      vx: (Math.random() - 0.5) * 110,
-      vy: -Math.random() * 90 - 20,
-      g: 400,
-      color: "#e11d48",
-      size: Math.random() * 3 + 2,
-      life: 0.45, maxLife: 0.45
+      vx: (Math.random() - 0.5) * 220,
+      vy: (Math.random() - 0.8) * 200,
+      life: 0.6,
+      color: Math.random() < 0.5 ? '#ef4444' : '#fbbf24'
     });
   }
 }
 
-function updateAI(dt) {
-  aiTimer -= dt;
-  if (aiTimer > 0) return;
-  aiTimer = 1.0;
+// --- RENDER ENGINE ---
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const ai = players[2];
-  const ageData = AGES[ai.age];
-
-  if (ai.age < 4 && ai.xp >= ageData.xpNext) {
-    executeCommand(2, { act: "evolve" });
-    return;
-  }
-  const enemyCount = units.filter(u => u.team === 1).length;
-  if (ai.specialCd <= 0 && enemyCount >= 3) {
-    executeCommand(2, { act: "special" });
-  }
-  if (ai.turrets[0] === null && ai.gold >= ageData.turrets[0].cost * 1.2) {
-    executeCommand(2, { act: "buyTurret", idx: 0, slot: 0 });
-  }
-  if (ai.queue.length < 3) {
-    const r = Math.random();
-    if (ai.gold >= ageData.units[2].cost && r < 0.4) executeCommand(2, { act: "buyUnit", idx: 2 });
-    else if (ai.gold >= ageData.units[1].cost && r < 0.75) executeCommand(2, { act: "buyUnit", idx: 1 });
-    else if (ai.gold >= ageData.units[0].cost) executeCommand(2, { act: "buyUnit", idx: 0 });
-  }
-}
-
-function broadcastNetworkState() {
-  if (gameMode !== "host" || !conn || !conn.open) return;
-  const packPlayer = (p) => ({
-    gold: Math.floor(p.gold), xp: Math.floor(p.xp), age: p.age,
-    hp: Math.ceil(p.hp), maxHp: p.maxHp, slots: p.slots,
-    turrets: p.turrets, queue: p.queue,
-    specialCd: +p.specialCd.toFixed(1), specialMax: p.specialMax
-  });
-  conn.send({
-    type: "state",
-    state: {
-      gs: gameState,
-      p1: packPlayer(players[1]),
-      p2: packPlayer(players[2]),
-      u: units.map(u => [u.uid, u.team, u.age, u.idx, Math.round(u.x), Math.ceil(u.hp), u.maxHp, u.state, +u.anim.toFixed(1), u.hitFlash > 0 ? 1 : 0]),
-      pr: projectiles.map(p => [p.kind, p.team, Math.round(p.x), Math.round(p.y), p.vx > 0 ? 1 : -1]),
-      pl: planes.map(p => [p.kind, p.team, Math.round(p.x), Math.round(p.y)]),
-      ef: effects.map(e => [e.type, Math.round(e.x), Math.round(e.y), e.r || 35, +(e.t / e.maxT).toFixed(2), e.text || ""])
-    }
-  });
-}
-
-function applyNetworkState(st) {
-  players[1] = Object.assign(players[1] || createPlayerState(1), st.p1);
-  players[2] = Object.assign(players[2] || createPlayerState(2), st.p2);
-
-  units = st.u.map(a => ({
-    uid: a[0], team: a[1], age: a[2], idx: a[3],
-    id: AGES[a[2]].units[a[3]].id,
-    x: a[4], hp: a[5], maxHp: a[6], state: a[7], anim: a[8], hitFlash: a[9]
-  }));
-  projectiles = st.pr.map(a => ({ kind: a[0], team: a[1], x: a[2], y: a[3], vx: a[4] }));
-  planes = st.pl.map(a => ({ kind: a[0], team: a[1], x: a[2], y: a[3], vx: a[1] === 1 ? 1 : -1 }));
-
-  const taunts = effects.filter(e => e.type === "tauntBubble");
-  effects = st.ef.map(a => ({ type: a[0], x: a[1], y: a[2], r: a[3], t: a[4], maxT: 1, text: a[5] })).concat(taunts);
-
-  if (st.gs === "gameover" && gameState !== "gameover") {
-    endGame(players[1].hp <= 0 ? 2 : 1);
-  }
-}
-
-function endGame(winTeam) {
-  if (gameState === "gameover") return;
-  if (gameMode === "host") broadcastNetworkState();
-  gameState = "gameover";
-  triggerSfx("evolve");
-  document.getElementById("overlay").style.display = "flex";
-  document.getElementById("mainLobby").style.display = "none";
-  document.getElementById("gameOverPanel").style.display = "block";
-  const won = winTeam === myTeam;
-  const titleEl = document.getElementById("winnerTitle");
-  titleEl.innerText = won ? "🏆 KAZANDIN! 🏆" : "💀 KAYBETTİN 💀";
-  titleEl.style.color = won ? "#10b981" : "#ef4444";
-  document.getElementById("winnerDesc").innerText = won
-    ? "Düşman üssü tarihe gömüldü! Çağların mutlak hükümdarı sensin!"
-    : "Savunman çöktü! Taktiklerini gözden geçir ve hemen rövanşa gir.";
-}
-
-// ============================================================================
-// 5. MODERN PARALLAX GRAFİK MOTORU
-// ============================================================================
-function drawWorld() {
-  // 1) Dinamik Gökyüzü Degradesi (Atmosferik Gün Batımı/Gündüz)
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-  skyGrad.addColorStop(0, "#1a365d");
-  skyGrad.addColorStop(0.4, "#2b6cb0");
-  skyGrad.addColorStop(1, "#90cdf4");
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-
-  // Güneş & Hale
-  const sunGrad = ctx.createRadialGradient(220, 110, 10, 220, 110, 140);
-  sunGrad.addColorStop(0, "rgba(255, 240, 180, 0.7)");
-  sunGrad.addColorStop(1, "rgba(255, 240, 180, 0)");
-  ctx.fillStyle = sunGrad;
-  ctx.fillRect(0, 0, VIEW_W, 300);
-
-  // 2) Parallax Katmanı 1: Uzak Dağlar (0.12x Hız)
-  drawParallaxMountains(camCurrentX * 0.12, "#314e74", 260, 48);
-
-  // 3) Parallax Katmanı 2: Orta Tepeler ve Çamlar (0.35x Hız)
-  drawParallaxHills(camCurrentX * 0.35, "#234e40", 330, 28);
-
-  // --- OYUN ALANI (1.0x Kamera) ---
   ctx.save();
-  let sx = 0, sy = 0;
-  if (shakeAmount > 0) 
+  // Screen shake
+  if (screenShake > 0) {
+    ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+    screenShake *= 0.9;
+    if (screenShake < 0.5) screenShake = 0;
+  }
+
+  // Camera translation
+  ctx.translate(-cameraX, 0);
+
+  drawParallaxBackground();
+  drawBattlefield();
+
+  if (state) {
+    drawBase('p1', state.p1);
+    drawBase('p2', state.p2);
+    drawUnits();
+    drawProjectiles();
+    drawParticlesAndFloaters();
+  }
+
+  ctx.restore();
+}
+
+function drawParallaxBackground() {
+  // Sky
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+  skyGrad.addColorStop(0, '#020617');
+  skyGrad.addColorStop(0.7, '#0f172a');
+  skyGrad.addColorStop(1, '#1e293b');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(cameraX, 0, canvas.width, GROUND_Y);
+
+  // Far Mountains
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.6)';
+  ctx.beginPath();
+  ctx.moveTo(cameraX, GROUND_Y);
+  for (let x = cameraX; x <= cameraX + canvas.width + 100; x += 120) {
+    ctx.lineTo(x, GROUND_Y - 140 - Math.sin(x * 0.003) * 60);
+  }
+  ctx.lineTo(cameraX + canvas.width, GROUND_Y);
+  ctx.fill();
+
+  // Near Hills
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.7)';
+  ctx.beginPath();
+  ctx.moveTo(cameraX, GROUND_Y);
+  for (let x = cameraX; x <= cameraX + canvas.width + 100; x += 80) {
+    ctx.lineTo(x, GROUND_Y - 70 - Math.cos(x * 0.005) * 35);
+  }
+  ctx.lineTo(cameraX + canvas.width, GROUND_Y);
+  ctx.fill();
+}
+
+function drawBattlefield() {
+  // Ground
+  const gGrad = ctx.createLinearGradient(0, GROUND_Y, 0, canvas.height);
+  gGrad.addColorStop(0, '#1c1917');
+  gGrad.addColorStop(0.2, '#0c0a09');
+  gGrad.addColorStop(1, '#000000');
+  ctx.fillStyle = gGrad;
+  ctx.fillRect(0, GROUND_Y, GAME_WIDTH, canvas.height - GROUND_Y);
+
+  // Ground Top Line
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_Y);
+  ctx.lineTo(GAME_WIDTH, GROUND_Y);
+  ctx.stroke();
+}
+
+function drawBase(owner, p) {
+  const x = owner === 'p1' ? 80 : GAME_WIDTH - 240;
+  ctx.save();
+
+  // Base Structure
+  ctx.fillStyle = owner === 'p1' ? '#334155' : '#475569';
+  ctx.strokeStyle = owner === 'p1' ? '#38bdf8' : '#f87171';
+  ctx.lineWidth = 3;
+
+  ctx.beginPath();
+  ctx.roundRect(x, GROUND_Y - 160, 160, 160, [14, 14, 0, 0]);
+  ctx.fill();
+  ctx.stroke();
+
+  // Base Entrance Door
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.roundRect(owner === 'p1' ? x + 100 : x + 20, GROUND_Y - 70, 40, 70, [8, 8, 0, 0]);
+  ctx.fill();
+
+  // Turret Mounts & Installed Turrets
+  for (let i = 0; i < p.turretSlots; i++) {
+    const my = GROUND_Y - 95 - (i * 42);
+    const mx = owner === 'p1' ? x + 130 : x + 30;
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+    ctx.beginPath();
+    ctx.arc(mx, my, 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    const turret = p.turrets[i];
+    if (turret) {
+      drawTurret(turret, mx, my, owner === 'p1' ? 1 : -1);
+    }
+  }
+
+  // Taunt Speech Bubble
+  if (p.taunt && p.tauntTimer > 0) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+    ctx.beginPath();
+    ctx.roundRect(x + 10, GROUND_Y - 210, 140, 36, 10);
+    ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.taunt, x + 80, GROUND_Y - 187);
+  }
+
+  ctx.restore();
+}
+
+function drawTurret(t, x, y, dir) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir, 1);
+
+  ctx.fillStyle = '#64748b';
+  ctx.fillRect(-8, -8, 16, 16);
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(0, -4, 22, 8); // Cannon barrel
+  ctx.restore();
+}
+
+function drawUnits() {
+  state.units.forEach(u => {
+    ctx.save();
+    ctx.translate(u.x, GROUND_Y);
+    const dir = u.owner === 'p1' ? 1 : -1;
+    ctx.scale(dir, 1);
+
+    // Squash & Stretch Walking
+    const walkBob = Math.sin(u.animTimer * 10) * 3;
+    ctx.translate(0, -walkBob);
+
+    if (u.hitTimer > 0) {
+      ctx.filter = 'brightness(2.2)';
+    }
+
+    // Unit Body
+    const color = u.owner === 'p1' ? '#38bdf8' : '#f87171';
+    ctx.fillStyle = color;
+
+    // Head
+    ctx.beginPath();
+    ctx.arc(0, -42, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Torso
+    ctx.fillRect(-6, -34, 12, 22);
+
+    // Legs
+    const legSwing = Math.sin(u.animTimer * 10) * 6;
+    ctx.fillRect(-6, -12, 5, 12 + legSwing);
+    ctx.fillRect(1, -12, 5, 12 - legSwing);
+
+    // Weapon
+    ctx.fillStyle = '#fbbf24';
+    if (u.ranged) {
+      ctx.fillRect(4, -28, 18, 4);
+    } else {
+      ctx.fillRect(6, -34, 4, 18);
+    }
+
+    // Health Bar
+    ctx.restore();
+    ctx.save();
+    ctx.translate(u.x, GROUND_Y - 54);
+    const hpPct = Math.max(0, u.hp / u.maxHp);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+    ctx.fillRect(-15, 0, 30, 4);
+    ctx.fillStyle = u.owner === 'p1' ? '#10b981' : '#ef4444';
+    ctx.fillRect(-15, 0, 30 * hpPct, 4);
+    ctx.restore();
+  });
+}
+
+function drawProjectiles() {
+  state.projectiles.forEach(pr => {
+    ctx.save();
+    ctx.fillStyle = pr.type === 'meteor' ? '#ef4444' : (pr.type === 'laser' ? '#38bdf8' : '#fbbf24');
+    ctx.beginPath();
+    ctx.arc(pr.x, pr.y, pr.type === 'meteor' ? 12 : 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+function drawParticlesAndFloaters() {
+  // Particles
+  if (state.particles) {
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * 0.016;
+      p.y += p.vy * 0.016;
+      p.life -= 0.016;
+      if (p.life <= 0) {
+        state.particles.splice(i, 1);
+        continue;
+      }
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = p.life;
+      ctx.fillRect(p.x, p.y, 4, 4);
+    }
+  }
+
+  // Damage Numbers
+  if (state.floaters) {
+    for (let i = state.floaters.length - 1; i >= 0; i--) {
+      const f = state.floaters[i];
+      f.y += f.vy * 0.016;
+      f.life -= 0.016;
+      if (f.life <= 0) {
+        state.floaters.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = f.life;
+      ctx.fillStyle = '#ef4444';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(f.text, f.x, f.y);
+    }
+  }
+  ctx.globalAlpha = 1.0;
+}
+
+// --- HUD & INTERFACE UPDATES ---
+function updateHUD() {
+  if (!state) return;
+  const p = state[playerRole];
+  const opp = state[playerRole === 'p1' ? 'p2' : 'p1'];
+
+  document.getElementById('p-gold').innerText = Math.floor(p.gold);
+  document.getElementById('p-xp').innerText = Math.floor(p.xp);
+  document.getElementById('p-age-num').innerText = p.age;
+
+  // HP Updates
+  document.getElementById('p1-hp-text').innerText = Math.max(0, Math.floor(state.p1.hp));
+  document.getElementById('p2-hp-text').innerText = Math.max(0, Math.floor(state.p2.hp));
+  document.getElementById('p1-hp-fill').style.width = (Math.max(0, state.p1.hp / state.p1.maxHp) * 100) + '%';
+  document.getElementById('p2-hp-fill').style.width = (Math.max(0, state.p2.hp / state.p2.maxHp) * 100) + '%';
+
+  // Queue Dots
+  for (let i = 0; i < 5; i++) {
+    const dot = document.getElementById('q-' + i);
+    if (i < p.queue.length) {
+      dot.classList.add('active');
+    } else {
+      dot.classList.remove('active');
+    }
+  }
+
+  // Special Button
+  const spBtn = document.getElementById('btn-special');
+  const spName = document.getElementById('special-name');
+  const spTimer = document.getElementById('special-timer');
+  spName.innerText = AGES[p.age].special;
+  if (p.specialCd > 0) {
+    spBtn.disabled = true;
+    spTimer.innerText = Math.ceil(p.specialCd) + 's';
+  } else {
+    spBtn.disabled = false;
+    spTimer.innerText = 'HAZIR';
+  }
+
+  // Evolve Button
+  const evBtn = document.getElementById('btn-evolve');
+  const evCost = document.getElementById('evolve-cost');
+  if (p.age >= 5) {
+    evBtn.disabled = true;
+    evCost.innerText = 'MAKSİMUM';
+  } else {
+    const req = AGES[p.age].xpReq;
+    evCost.innerText = req + ' XP';
+    evBtn.disabled = p.xp < req;
+  }
+
+  // Add Slot Button
+  const slotBtn = document.getElementById('btn-add-slot');
+  const slotCost = document.getElementById('add-slot-cost');
+  if (p.turretSlots >= 4) {
+    slotBtn.disabled = true;
+    slotCost.innerText = 'MAKS (4)';
+  } else {
+    const cost = SLOT_COSTS[p.turretSlots];
+    slotCost.innerText = '🪙 ' + cost;
+    slotBtn.disabled = p.gold < cost;
+  }
+}
+
+function updateHUDButtons() {
+  if (!state) return;
+  const p = state[playerRole];
+  const container = document.getElementById('unit-buttons');
+  container.innerHTML = '';
+
+  UNIT_TYPES[p.age].forEach((u, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'btn-action';
+    btn.innerHTML = `<span>${u.name}</span><span class="btn-cost">🪙 ${u.cost}</span>`;
+    btn.onclick = () => sendAction('buyUnit', { idx });
+    container.appendChild(btn);
+  });
+}
+
+function openTurretModal() {
+  if (!state) return;
+  const p = state[playerRole];
+  const list = document.getElementById('turret-shop-list');
+  list.innerHTML = '';
+
+  TURRET_TYPES[p.age].forEach((t, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'btn-action';
+    btn.style.padding = '12px';
+    btn.style.minWidth = '110px';
+    btn.innerHTML = `<span>${t.name}</span><span class="btn-cost">🪙 ${t.cost}</span><span style="font-size:10px;color:#94a3b8;">Dmg: ${t.dmg}</span>`;
+    btn.onclick = () => {
+      // Find first empty slot
+      const emptySlot = p.turrets.findIndex((turr, sIdx) => sIdx < p.turretSlots && turr === null);
+      if (emptySlot !== -1) {
+        sendAction('buyTurret', { slotIdx: emptySlot, turretIdx: idx });
+        closeTurretModal();
+      } else {
+        alert('Boş taret slotunuz yok! Önce slot ekleyin veya eskiyi satın.');
+      }
+    };
+    list.appendChild(btn);
+  });
+
+  document.getElementById('turret-modal').classList.add('active');
+}
+
+function closeTurretModal() {
+  document.getElementById('turret-modal').classList.remove('active');
+}
+
+function showGameOver(winnerKey) {
+  const modal = document.getElementById('gameover-modal');
+  const title = document.getElementById('gameover-title');
+  const desc = document.getElementById('gameover-desc');
+
+  modal.classList.add('active');
+  if (winnerKey === playerRole) {
+    title.innerText = '🏆 ZAFER!';
+    title.style.color = '#10b981';
+    desc.innerText = 'Düşman üssünü yerle bir ettin!';
+  } else {
+    title.innerText = '💀 YENİLGİ!';
+    title.style.color = '#ef4444';
+    desc.innerText = 'Üssün düşman tarafından yıkıldı!';
+  }
+}
+
+// --- CONTROLS & CAMERA DRAGGING ---
+let isDragging = false;
+let startDragX = 0;
+let startCamX = 0;
+
+canvas.addEventListener('mousedown', (e) => {
+  isDragging = true;
+  startDragX = e.clientX;
+  startCamX = cameraX;
+});
+window.addEventListener('mousemove', (e) => {
+  if (!isDragging) return;
+  cameraX = startCamX - (e.clientX - startDragX);
+  cameraX = Math.max(0, Math.min(GAME_WIDTH - canvas.width, cameraX));
+});
+window.addEventListener('mouseup', () => isDragging = false);
+
+// Touch Screen Camera
+canvas.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 1) {
+    isDragging = true;
+    startDragX = e.touches[0].clientX;
+    startCamX = cameraX;
+  }
+}, { passive: true });
+
+canvas.addEventListener('touchmove', (e) => {
+  if (!isDragging || e.touches.length !== 1) return;
+  cameraX = startCamX - (e.touches[0].clientX - startDragX);
+  cameraX = Math.max(0, Math.min(GAME_WIDTH - canvas.width, cameraX));
+}, { passive: true });
+
+canvas.addEventListener('touchend', () => isDragging = false);
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'a' || e.key === 'ArrowLeft') cameraX = Math.max(0, cameraX - 100);
+  if (e.key === 'd' || e.key === 'ArrowRight') cameraX = Math.min(GAME_WIDTH - canvas.width, cameraX + 100);
+});
+
+// Global Helpers
+window.sendTaunt = (msg) => sendAction('taunt', { msg });
+window.closeTurretModal = closeTurretModal;
+
+// --- BUTTON EVENT LISTENERS ---
+document.getElementById('btn-bot-normal').addEventListener('click', () => startBot('normal'));
+document.getElementById('btn-bot-hard').addEventListener('click', () => startBot('hard'));
+document.getElementById('btn-bot-nightmare').addEventListener('click', () => startBot('nightmare'));
+
+document.getElementById('btn-host').addEventListener('click', hostGame);
+document.getElementById('btn-join').addEventListener('click', joinGame);
+
+document.getElementById('btn-open-turrets').addEventListener('click', openTurretModal);
+document.getElementById('btn-add-slot').addEventListener('click', () => sendAction('addSlot'));
+document.getElementById('btn-sell-turret').addEventListener('click', () => sendAction('sellTurret'));
+document.getElementById('btn-evolve').addEventListener('click', () => sendAction('evolve'));
+document.getElementById('btn-special').addEventListener('click', () => sendAction('special'));
+
+document.getElementById('btn-rematch').addEventListener('click', () => {
+  if (isBotGame) {
+    startBot(botDiff);
+    document.getElementById('gameover-modal').classList.remove('active');
+  } else if (conn && conn.open) {
+    conn.send({ type: 'rematch' });
+    state = createInitialState();
+    document.getElementById('gameover-modal').classList.remove('active');
+  }
+});
+</script>
+</body>
+</html>
+```
