@@ -1,12 +1,15 @@
+```html
 <!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Çağlar Boyu Savaş - Age of War 1v1</title>
+  <title>Çağlar Boyu Savaş - Age of War 1v1 Online & Bot</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Outfit:wght@600;800;900&display=swap" rel="stylesheet">
+  <!-- Güvenilir CDN üzerinden MQTT WebSocket Kütüphanesi -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -20,7 +23,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #111;
+      background: #0d1117;
       font-family: 'Outfit', sans-serif;
       touch-action: none;
     }
@@ -42,19 +45,20 @@
       cursor: grabbing;
     }
 
-    /* ÜST KONTROL PANELİ (ORİJİNAL FLASH STİLİ) */
+    /* ÜST KONTROL PANELİ (ORİJİNAL FLASH RETRO STİLİ) */
     #top-bar {
       position: absolute;
       top: 8px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
-      gap: 12px;
-      background: linear-gradient(180deg, #d8c39d 0%, #aa8f65 100%);
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(180deg, #e3cfab 0%, #ba9866 100%);
       padding: 6px 14px;
       border: 3px solid #3c2a1a;
-      border-radius: 10px;
-      box-shadow: 0 6px 0 #20140a, 0 10px 20px rgba(0,0,0,0.5);
+      border-radius: 12px;
+      box-shadow: 0 6px 0 #20140a, 0 10px 24px rgba(0,0,0,0.6);
       z-index: 10;
       max-width: 98vw;
       overflow-x: auto;
@@ -63,8 +67,8 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 0 4px;
-      border-right: 2px dashed #6d5334;
+      padding: 0 6px;
+      border-right: 2px dashed #7a5833;
     }
     .hud-group:last-child {
       border-right: none;
@@ -75,24 +79,24 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      width: 68px;
-      height: 60px;
-      background: linear-gradient(180deg, #f7ecd5 0%, #d5be93 100%);
+      width: 70px;
+      height: 62px;
+      background: linear-gradient(180deg, #fff3dc 0%, #dbbf91 100%);
       border: 2px solid #432e19;
-      border-radius: 6px;
+      border-radius: 8px;
       cursor: pointer;
-      box-shadow: 0 3px 0 #432e19;
-      transition: transform 0.05s, filter 0.1s;
+      box-shadow: 0 4px 0 #432e19;
+      transition: transform 0.05s;
     }
     .hud-btn:active {
       transform: translateY(3px);
-      box-shadow: 0 0 0 #432e19;
+      box-shadow: 0 1px 0 #432e19;
     }
     .hud-btn.disabled {
-      filter: grayscale(0.9) opacity(0.55);
+      filter: grayscale(0.85) opacity(0.55);
       cursor: not-allowed;
       transform: none !important;
-      box-shadow: 0 3px 0 #432e19 !important;
+      box-shadow: 0 4px 0 #432e19 !important;
     }
     .hud-btn .btn-icon {
       font-size: 20px;
@@ -108,7 +112,7 @@
     .hud-btn .btn-cost {
       font-size: 10px;
       font-weight: 800;
-      color: #874e00;
+      color: #7b4400;
     }
     .hud-btn .train-overlay {
       position: absolute;
@@ -116,38 +120,36 @@
       left: 0;
       width: 100%;
       height: 0%;
-      background: rgba(46, 204, 113, 0.45);
-      border-radius: 4px;
+      background: rgba(39, 174, 96, 0.55);
+      border-radius: 6px;
       pointer-events: none;
     }
 
-    /* ÖZEL VE EVRİM BUTONLARI */
     .special-btn {
-      background: linear-gradient(180deg, #ff8452 0%, #d83a14 100%) !important;
-      color: #fff !important;
+      background: linear-gradient(180deg, #ff7640 0%, #c92c06 100%) !important;
     }
     .special-btn .btn-name, .special-btn .btn-cost {
       color: #fff !important;
     }
     .evolve-btn {
-      background: linear-gradient(180deg, #ffe066 0%, #e6a100 100%) !important;
+      background: linear-gradient(180deg, #ffe169 0%, #e89e00 100%) !important;
     }
 
-    /* ALT BİLGİ VE KAMERA PANELİ */
+    /* ALT BİLGİ VE HIZLI GEÇİŞ PANELİ */
     #bot-bar {
       position: absolute;
-      bottom: 10px;
+      bottom: 12px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
       align-items: center;
       gap: 14px;
-      background: rgba(20, 15, 10, 0.88);
-      border: 2px solid #5a422b;
-      padding: 6px 16px;
+      background: rgba(18, 14, 10, 0.92);
+      border: 2px solid #6b4d2e;
+      padding: 6px 18px;
       border-radius: 30px;
       z-index: 10;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+      box-shadow: 0 5px 20px rgba(0,0,0,0.7);
     }
     .stat-pill {
       display: flex;
@@ -157,82 +159,96 @@
       font-size: 16px;
       letter-spacing: 0.5px;
     }
-    .stat-gold { color: #f5b041; }
+    .stat-gold { color: #f4b41a; }
     .stat-xp { color: #5dade2; }
+    .stat-age { color: #e67e22; font-size: 14px; }
     .stat-hp { color: #e74c3c; font-size: 14px; }
 
     .cam-nav {
       display: flex;
       gap: 6px;
-      margin-left: 8px;
+      margin-left: 6px;
       padding-left: 10px;
-      border-left: 1px solid #443;
+      border-left: 1px solid #4a3a28;
     }
     .cam-btn {
-      background: #3e3124;
-      color: #f0e6d2;
-      border: 1px solid #7c6246;
+      background: #3e2f1f;
+      color: #f7edd9;
+      border: 1px solid #7c5d3b;
       border-radius: 14px;
-      padding: 4px 10px;
+      padding: 5px 11px;
       font-size: 11px;
       font-weight: 800;
       cursor: pointer;
     }
-    .cam-btn:active {
-      background: #7c6246;
-    }
+    .cam-btn:active { background: #7c5d3b; }
 
-    /* EĞİTİM KUYRUĞU İNDİKATÖRÜ */
     #queue-pill {
       font-size: 11px;
       font-weight: 800;
       color: #2ecc71;
       background: rgba(0,0,0,0.5);
-      padding: 3px 8px;
+      padding: 4px 9px;
       border-radius: 10px;
     }
 
-    /* BAŞLANGIÇ MENÜSÜ */
+    /* BAŞLANGIÇ VE ODA MENÜSÜ */
     #menu-screen {
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle, #2c3e50 0%, #0c1015 100%);
+      background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       z-index: 100;
+      padding: 16px;
     }
     #menu-title {
       font-family: 'Luckiest Guy', cursive;
-      font-size: 54px;
+      font-size: 50px;
       color: #f39c12;
-      text-shadow: 4px 4px 0 #7e4a07, 8px 8px 0 #000;
-      margin-bottom: 6px;
+      text-shadow: 3px 3px 0 #7e4a07, 7px 7px 0 #000;
+      margin-bottom: 4px;
       text-align: center;
     }
     #menu-sub {
-      color: #ecf0f1;
-      font-size: 14px;
-      margin-bottom: 24px;
-      font-weight: 600;
-      letter-spacing: 1px;
-      opacity: 0.8;
+      color: #94a3b8;
+      font-size: 13px;
+      margin-bottom: 20px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .menu-cards {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 720px;
     }
     .menu-box {
-      background: rgba(0,0,0,0.5);
-      border: 2px solid #5a422b;
-      padding: 20px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid #334155;
+      padding: 18px;
       border-radius: 16px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      width: 320px;
+      gap: 10px;
+      width: 290px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+    .box-title {
+      font-family: 'Luckiest Guy', cursive;
+      font-size: 18px;
+      color: #f8fafc;
+      text-align: center;
+      margin-bottom: 4px;
     }
     .play-btn {
       font-family: 'Luckiest Guy', cursive;
-      font-size: 20px;
-      padding: 12px;
+      font-size: 16px;
+      padding: 11px;
       border: none;
       border-radius: 10px;
       cursor: pointer;
@@ -243,19 +259,34 @@
       transform: translateY(3px);
       box-shadow: none;
     }
-    .btn-green { background: #27ae60; color: #fff; }
-    .btn-blue { background: #2980b9; color: #fff; }
-    .btn-orange { background: #d35400; color: #fff; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-blue { background: #0284c7; color: #fff; }
+    .btn-orange { background: #ea580c; color: #fff; }
+    .btn-purple { background: #9333ea; color: #fff; }
+
+    .room-input {
+      background: #0f172a;
+      border: 2px solid #475569;
+      color: #f8fafc;
+      padding: 10px;
+      border-radius: 8px;
+      font-family: 'Luckiest Guy', cursive;
+      font-size: 18px;
+      text-align: center;
+      outline: none;
+      letter-spacing: 2px;
+    }
+    .room-input:focus { border-color: #0284c7; }
 
     /* BİLGİLENDİRME TOAST */
     #toast {
       position: absolute;
-      top: 80px;
+      top: 85px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.85);
+      background: rgba(0, 0, 0, 0.88);
       color: #f1c40f;
-      padding: 6px 16px;
+      padding: 7px 20px;
       border-radius: 20px;
       font-weight: 800;
       font-size: 13px;
@@ -265,30 +296,45 @@
       transition: opacity 0.3s;
       z-index: 50;
     }
+
+    #net-status {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      background: rgba(0,0,0,0.65);
+      color: #10b981;
+      padding: 4px 10px;
+      border-radius: 14px;
+      font-size: 11px;
+      font-weight: 800;
+      z-index: 15;
+      display: none;
+    }
   </style>
 </head>
 <body>
 
 <div id="game-container">
   <canvas id="gameCanvas"></canvas>
+  <div id="net-status">🌐 BAĞLI</div>
 
   <!-- ÜST PANEL -->
   <div id="top-bar" style="display:none;">
-    <!-- ÜNİTELER -->
+    <!-- ÜNİTELER (3 Slot) -->
     <div class="hud-group" id="unit-group">
-      <button class="hud-btn" id="btn-u0" onclick="buyUnit(0)">
+      <button class="hud-btn" id="btn-u0" onclick="userBuyUnit(0)">
         <span class="btn-icon">🪵</span>
         <span class="btn-name">SOPALI</span>
         <span class="btn-cost">15$</span>
         <div class="train-overlay" id="train-bar-0"></div>
       </button>
-      <button class="hud-btn" id="btn-u1" onclick="buyUnit(1)">
+      <button class="hud-btn" id="btn-u1" onclick="userBuyUnit(1)">
         <span class="btn-icon">🎯</span>
         <span class="btn-name">SAPAN</span>
         <span class="btn-cost">25$</span>
         <div class="train-overlay" id="train-bar-1"></div>
       </button>
-      <button class="hud-btn" id="btn-u2" onclick="buyUnit(2)">
+      <button class="hud-btn" id="btn-u2" onclick="userBuyUnit(2)">
         <span class="btn-icon">🦖</span>
         <span class="btn-name">DİNO</span>
         <span class="btn-cost">100$</span>
@@ -296,22 +342,22 @@
       </button>
     </div>
 
-    <!-- TARET & GELİŞTİRME -->
+    <!-- TARET & GELİŞTİRME & ÖZEL GÜÇ -->
     <div class="hud-group">
-      <button class="hud-btn" id="btn-turret" onclick="buyTurret()">
+      <button class="hud-btn" id="btn-turret" onclick="userBuyTurret()">
         <span class="btn-icon">🪨</span>
         <span class="btn-name">MANCINIK</span>
         <span class="btn-cost">100$</span>
       </button>
-      <button class="hud-btn special-btn" id="btn-special" onclick="castMeteorSpecial()">
+      <button class="hud-btn special-btn" id="btn-special" onclick="userCastSpecial()">
         <span class="btn-icon">☄️</span>
         <span class="btn-name">METEOR</span>
         <span class="btn-cost" id="special-timer-txt">HAZIR</span>
       </button>
-      <button class="hud-btn evolve-btn" id="btn-evolve" onclick="evolveAge()">
+      <button class="hud-btn evolve-btn" id="btn-evolve" onclick="userEvolve()">
         <span class="btn-icon">⭐</span>
         <span class="btn-name">ÇAĞ ATLA</span>
-        <span class="btn-cost">800 XP</span>
+        <span class="btn-cost" id="evolve-cost-txt">800 XP</span>
       </button>
     </div>
   </div>
@@ -320,6 +366,7 @@
   <div id="bot-bar" style="display:none;">
     <div class="stat-pill stat-gold">💰 <span id="gold-val">175</span></div>
     <div class="stat-pill stat-xp">⭐ <span id="xp-val">0</span></div>
+    <div class="stat-pill stat-age">🏛️ <span id="age-val">Taş Devri</span></div>
     <div class="stat-pill stat-hp">🏰 Üs: <span id="base-hp-val">500</span>/500</div>
     <div id="queue-pill">Sırada: <span id="queue-count">0</span>/5</div>
 
@@ -332,21 +379,36 @@
 
   <div id="toast">Bildirim</div>
 
-  <!-- BAŞLANGIÇ EKRANI -->
+  <!-- BAŞLANGIÇ EKRANI (BOT & 1V1 MULTIPLAYER) -->
   <div id="menu-screen">
     <div id="menu-title">ÇAĞLAR BOYU SAVAŞ</div>
-    <div id="menu-sub">FLASH REMAKE - 1V1 RETRO WAR</div>
-    <div class="menu-box">
-      <button class="play-btn btn-green" onclick="startGame('easy')">OYNA (KOLAY BOT)</button>
-      <button class="play-btn btn-blue" onclick="startGame('normal')">OYNA (NORMAL BOT)</button>
-      <button class="play-btn btn-orange" onclick="startGame('hard')">OYNA (ZOR BOT)</button>
+    <div id="menu-sub">1V1 CROSS-DEVICE MULTIPLAYER & 5 AGES</div>
+    <div class="menu-cards">
+      <!-- BOT MODU -->
+      <div class="menu-box">
+        <div class="box-title">🤖 TEK OYUNCULU (BOT)</div>
+        <button class="play-btn btn-green" onclick="startSingleMatch('easy')">KOLAY BOT</button>
+        <button class="play-btn btn-blue" onclick="startSingleMatch('normal')">NORMAL BOT</button>
+        <button class="play-btn btn-orange" onclick="startSingleMatch('hard')">ZOR BOT</button>
+      </div>
+
+      <!-- 1V1 ONLİNE MODU -->
+      <div class="menu-box">
+        <div class="box-title">⚔️ 1V1 ONLİNE SAVAŞ</div>
+        <button class="play-btn btn-purple" onclick="createOnlineRoom()">ODA OLUŞTUR (P1)</button>
+        <div style="display:flex; gap:6px; margin-top:4px;">
+          <input type="text" id="room-input" class="room-input" placeholder="ODA KODU" maxlength="5">
+          <button class="play-btn btn-blue" style="flex:1;" onclick="joinOnlineRoom()">GİR</button>
+        </div>
+        <p style="font-size:10px; color:#64748b; text-align:center;">PC vs Mobil veya PC vs PC her cihazda anında çalışır.</p>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
 /* ========================================================
-   SES MOTORU (Web Audio API - Sıfır dış dosya, %100 Çalışır)
+   SES SENTEZLEYİCİ (Saf Web Audio API - Sıfır Dış Dosya)
    ======================================================== */
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
@@ -374,12 +436,28 @@ function playSound(type) {
     osc.stop(now + 0.12);
   } else if (type === 'shoot') {
     osc.type = 'square';
-    osc.frequency.setValueAtTime(450, now);
-    osc.frequency.exponentialRampToValueAtTime(120, now + 0.1);
+    osc.frequency.setValueAtTime(480, now);
+    osc.frequency.exponentialRampToValueAtTime(90, now + 0.1);
     gain.gain.setValueAtTime(0.2, now);
     gain.gain.linearRampToValueAtTime(0, now + 0.1);
     osc.start(now);
     osc.stop(now + 0.1);
+  } else if (type === 'laser') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(900, now);
+    osc.frequency.exponentialRampToValueAtTime(200, now + 0.18);
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.linearRampToValueAtTime(0, now + 0.18);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  } else if (type === 'cannon') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(120, now);
+    osc.frequency.linearRampToValueAtTime(25, now + 0.4);
+    gain.gain.setValueAtTime(0.7, now);
+    gain.gain.linearRampToValueAtTime(0, now + 0.4);
+    osc.start(now);
+    osc.stop(now + 0.4);
   } else if (type === 'buy') {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(330, now);
@@ -388,57 +466,88 @@ function playSound(type) {
     gain.gain.linearRampToValueAtTime(0, now + 0.15);
     osc.start(now);
     osc.stop(now + 0.15);
-  } else if (type === 'boom') {
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(90, now);
-    osc.frequency.linearRampToValueAtTime(20, now + 0.4);
-    gain.gain.setValueAtTime(0.6, now);
-    gain.gain.linearRampToValueAtTime(0, now + 0.4);
-    osc.start(now);
-    osc.stop(now + 0.4);
   } else if (type === 'evolve') {
-    osc.type = 'sine';
-    [261, 329, 392, 523].forEach((f, i) => {
+    [261, 329, 392, 523, 659].forEach((f, i) => {
       const o = audioCtx.createOscillator();
       const g = audioCtx.createGain();
       o.connect(g);
       g.connect(audioCtx.destination);
       o.frequency.value = f;
-      g.gain.setValueAtTime(0.25, now + i * 0.1);
-      g.gain.linearRampToValueAtTime(0, now + i * 0.1 + 0.25);
-      o.start(now + i * 0.1);
-      o.stop(now + i * 0.1 + 0.25);
+      g.gain.setValueAtTime(0.22, now + i * 0.09);
+      g.gain.linearRampToValueAtTime(0, now + i * 0.09 + 0.22);
+      o.start(now + i * 0.09);
+      o.stop(now + i * 0.09 + 0.22);
     });
   }
 }
 
 /* ========================================================
-   OYUN SABİTLERİ VE VERİ YAPILARI
+   5 ÇAĞIN TAM VERİ MODELİ (Orijinal Age of War)
    ======================================================== */
-const FIELD_W = 2400;
+const FIELD_W = 2600;
 const FIELD_H = 720;
 const GROUND_Y = 560;
 
 const AGES = [
+  // ÇAĞ 1: TAŞ DEVRİ
   {
     name: 'Taş Devri',
     units: [
-      { id: 'club', name: 'SOPALI', cost: 15, hp: 130, dmg: 16, range: 45, speed: 70, trainTime: 1.8, xp: 20 },
-      { id: 'slingshot', name: 'SAPAN', cost: 25, hp: 80, dmg: 12, range: 170, speed: 65, trainTime: 2.2, xp: 30 },
-      { id: 'dino', name: 'DİNO', cost: 100, hp: 320, dmg: 40, range: 55, speed: 90, trainTime: 4.5, xp: 110 }
+      { id: 'club', name: 'SOPALI', cost: 15, hp: 130, dmg: 16, range: 45, speed: 72, trainTime: 1.8, xp: 20 },
+      { id: 'slingshot', name: 'SAPAN', cost: 25, hp: 85, dmg: 14, range: 175, speed: 65, trainTime: 2.2, xp: 30 },
+      { id: 'dino', name: 'DİNO', cost: 100, hp: 350, dmg: 45, range: 55, speed: 95, trainTime: 4.5, xp: 120 }
     ],
-    turret: { name: 'Mancınık', cost: 100, dmg: 35, range: 320, cd: 2.6 },
+    turret: { name: 'Mancınık', cost: 100, dmg: 40, range: 340, cd: 2.6 },
+    special: { name: 'METEOR', icon: '☄️', desc: 'Göktaşı Yağmuru' },
     evolveXp: 800
   },
+  // ÇAĞ 2: ORTA ÇAĞ
   {
     name: 'Orta Çağ',
     units: [
-      { id: 'sword', name: 'KILIÇLI', cost: 50, hp: 280, dmg: 35, range: 45, speed: 75, trainTime: 2.5, xp: 60 },
-      { id: 'archer', name: 'OKÇU', cost: 75, hp: 160, dmg: 26, range: 210, speed: 70, trainTime: 3.0, xp: 90 },
-      { id: 'knight', name: 'ŞÖVALYE', cost: 200, hp: 650, dmg: 75, range: 60, speed: 105, trainTime: 5.5, xp: 240 }
+      { id: 'sword', name: 'KILIÇLI', cost: 50, hp: 300, dmg: 38, range: 45, speed: 75, trainTime: 2.4, xp: 60 },
+      { id: 'archer', name: 'OKÇU', cost: 75, hp: 160, dmg: 30, range: 210, speed: 70, trainTime: 2.8, xp: 90 },
+      { id: 'knight', name: 'ŞÖVALYE', cost: 220, hp: 750, dmg: 85, range: 60, speed: 105, trainTime: 5.2, xp: 250 }
     ],
-    turret: { name: 'Balista', cost: 200, dmg: 70, range: 360, cd: 2.4 },
-    evolveXp: 99999
+    turret: { name: 'Balista', cost: 200, dmg: 75, range: 380, cd: 2.3 },
+    special: { name: 'OK YAĞMURU', icon: '🏹', desc: 'Alevli Oklar' },
+    evolveXp: 2500
+  },
+  // ÇAĞ 3: RÖNESANS
+  {
+    name: 'Rönesans',
+    units: [
+      { id: 'duelist', name: 'SİLAHŞÖR', cost: 120, hp: 550, dmg: 70, range: 48, speed: 80, trainTime: 2.8, xp: 140 },
+      { id: 'musketeer', name: 'TÜFEKÇİ', cost: 180, hp: 320, dmg: 65, range: 230, speed: 68, trainTime: 3.2, xp: 190 },
+      { id: 'cannon', name: 'TOPÇU', cost: 450, hp: 1100, dmg: 160, range: 260, speed: 55, trainTime: 6.0, xp: 480 }
+    ],
+    turret: { name: 'Kale Topu', cost: 400, dmg: 140, range: 410, cd: 2.2 },
+    special: { name: 'TOP BARAJI', icon: '💣', desc: 'Ağır Top Bombardımanı' },
+    evolveXp: 7000
+  },
+  // ÇAĞ 4: MODERN ÇAĞ
+  {
+    name: 'Modern Çağ',
+    units: [
+      { id: 'infantry', name: 'KOMANDO', cost: 300, hp: 950, dmg: 115, range: 140, speed: 82, trainTime: 3.0, xp: 320 },
+      { id: 'rocket', name: 'ROKETÇİ', cost: 450, hp: 700, dmg: 180, range: 250, speed: 68, trainTime: 3.6, xp: 480 },
+      { id: 'tank', name: 'TANK', cost: 1200, hp: 2600, dmg: 320, range: 220, speed: 65, trainTime: 7.0, xp: 1200 }
+    ],
+    turret: { name: 'Uçaksavar', cost: 800, dmg: 220, range: 450, cd: 1.8 },
+    special: { name: 'HAVA SALDIRISI', icon: '✈️', desc: 'B-52 Bombardımanı' },
+    evolveXp: 20000
+  },
+  // ÇAĞ 5: GELECEK ÇAĞ
+  {
+    name: 'Gelecek Çağ',
+    units: [
+      { id: 'cyborg', name: 'SAYBORG', cost: 800, hp: 2200, dmg: 280, range: 55, speed: 95, trainTime: 3.2, xp: 850 },
+      { id: 'plasma', name: 'PLAZMA', cost: 1300, hp: 1600, dmg: 350, range: 260, speed: 75, trainTime: 4.0, xp: 1400 },
+      { id: 'mech', name: 'TITAN MECH', cost: 3800, hp: 6000, dmg: 700, range: 180, speed: 70, trainTime: 8.5, xp: 3800 }
+    ],
+    turret: { name: 'İyon Kulesi', cost: 2000, dmg: 500, range: 490, cd: 1.5 },
+    special: { name: 'ÖLÜM LAZERİ', icon: '⚡', desc: 'Yörünge Lazeri' },
+    evolveXp: 999999
   }
 ];
 
@@ -451,6 +560,8 @@ let camStartX = 0;
 
 // OYUN DURUMU
 let G = {
+  mode: 'bot', // 'bot' veya 'online'
+  isHost: true,
   started: false,
   over: false,
   botDiff: 'easy',
@@ -463,9 +574,9 @@ let G = {
   specialCd: 0
 };
 
-function createPlayer(isBot) {
+function createPlayer(isEnemy) {
   return {
-    isBot: isBot,
+    isEnemy: isEnemy,
     age: 0,
     hp: 500,
     maxHp: 500,
@@ -480,6 +591,117 @@ function createPlayer(isBot) {
 }
 
 /* ========================================================
+   MQTT 1V1 ÇAPRAZ CİHAZ SENKRONİZASYONU
+   ======================================================== */
+let mqttClient = null;
+let roomCode = null;
+
+function initMQTT(code, asHost) {
+  roomCode = code.toUpperCase();
+  G.isHost = asHost;
+  G.mode = 'online';
+
+  const statusEl = document.getElementById('net-status');
+  statusEl.style.display = 'block';
+  statusEl.textContent = 'AĞA BAĞLANIYOR...';
+
+  // Halka açık, güvenli SSL destekli EMQX WebSocket Broker
+  mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+    clientId: 'aow_' + Math.random().toString(16).substr(2, 8),
+    clean: true,
+    keepalive: 30
+  });
+
+  const myTopic = `aow1v1/${roomCode}/${G.isHost ? 'p1' : 'p2'}`;
+  const oppTopic = `aow1v1/${roomCode}/${G.isHost ? 'p2' : 'p1'}`;
+
+  mqttClient.on('connect', () => {
+    statusEl.textContent = `ODA: ${roomCode} (${G.isHost ? 'P1' : 'P2'})`;
+    mqttClient.subscribe(oppTopic);
+    if (!G.isHost) {
+      // Katılan oyuncu katıldığını bildirir
+      mqttClient.publish(myTopic, JSON.stringify({ type: 'join' }));
+      startMatch();
+    }
+  });
+
+  mqttClient.on('message', (topic, payload) => {
+    try {
+      const msg = JSON.parse(payload.toString());
+      handleNetMessage(msg);
+    } catch (e) {
+      console.error(e);
+    }
+  });
+}
+
+function sendNet(msg) {
+  if (mqttClient && mqttClient.connected) {
+    const myTopic = `aow1v1/${roomCode}/${G.isHost ? 'p1' : 'p2'}`;
+    mqttClient.publish(myTopic, JSON.stringify(msg));
+  }
+}
+
+function handleNetMessage(msg) {
+  if (msg.type === 'join' && G.isHost) {
+    showToast("Rakip Oyuncu Katıldı! Savaş Başlıyor!");
+    sendNet({ type: 'start' });
+    startMatch();
+  } else if (msg.type === 'start') {
+    startMatch();
+  } else if (msg.type === 'buyUnit') {
+    const p = G.isHost ? G.p2 : G.p1;
+    const uDef = AGES[p.age].units[msg.idx];
+    if (uDef) p.queue.push({ def: uDef, t: uDef.trainTime, maxT: uDef.trainTime });
+  } else if (msg.type === 'buyTurret') {
+    const p = G.isHost ? G.p2 : G.p1;
+    p.turret = { ...AGES[p.age].turret };
+  } else if (msg.type === 'special') {
+    triggerSpecialRain(G.isHost ? G.p2 : G.p1);
+  } else if (msg.type === 'evolve') {
+    const p = G.isHost ? G.p2 : G.p1;
+    if (p.age < AGES.length - 1) {
+      p.age++;
+      p.hp = Math.min(p.maxHp + 300, 2000);
+      p.maxHp = p.hp;
+      p.turret = null;
+    }
+  }
+}
+
+function createOnlineRoom() {
+  ensureAudio();
+  const code = Math.random().toString(36).substring(2, 6).toUpperCase();
+  initMQTT(code, true);
+  showToast(`Oda Kuruldu: ${code}. Rakip bekleniyor...`);
+
+  // URL'ye kopyalama kolaylığı
+  if (navigator.clipboard) {
+    const link = `${window.location.origin}${window.location.pathname}?room=${code}`;
+    navigator.clipboard.writeText(link);
+    showToast(`Oda: ${code} (Bağlantı Panoya Kopyalandı!)`);
+  }
+}
+
+function joinOnlineRoom() {
+  ensureAudio();
+  const input = document.getElementById('room-input').value.trim();
+  if (!input) {
+    showToast("Lütfen bir oda kodu girin!");
+    return;
+  }
+  initMQTT(input, false);
+}
+
+function startSingleMatch(diff) {
+  ensureAudio();
+  G.mode = 'bot';
+  G.isHost = true;
+  G.botDiff = diff;
+  startMatch();
+}
+
+/* ========================================================
    BAŞLATMA VE CANVAS BOYUTLANDIRMA
    ======================================================== */
 window.addEventListener('DOMContentLoaded', () => {
@@ -488,6 +710,15 @@ window.addEventListener('DOMContentLoaded', () => {
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas);
   setupPointerControls();
+
+  // URL'de oda parametresi varsa otomatik doldur
+  const urlParams = new URLSearchParams(window.location.search);
+  const r = urlParams.get('room');
+  if (r) {
+    document.getElementById('room-input').value = r;
+    showToast(`Oda kodu bulundu: ${r}`);
+  }
+
   requestAnimationFrame(gameLoop);
 });
 
@@ -512,11 +743,11 @@ function showToast(msg) {
   t.textContent = msg;
   t.style.opacity = '1';
   clearTimeout(t.timer);
-  t.timer = setTimeout(() => { t.style.opacity = '0'; }, 2000);
+  t.timer = setTimeout(() => { t.style.opacity = '0'; }, 2400);
 }
 
 /* ========================================================
-   POINTER KONTROLLERİ (DONMA VE KİLİTLENME TAMAMEN ÖNLENDİ)
+   POINTER KONTROLLERİ (Pürüzsüz Ekran Kaydırma)
    ======================================================== */
 function setupPointerControls() {
   canvas.addEventListener('pointerdown', (e) => {
@@ -545,7 +776,6 @@ function setupPointerControls() {
   canvas.addEventListener('pointercancel', endDrag);
   window.addEventListener('blur', () => { isDragging = false; });
 
-  // Klavye Desteği (A - D & Ok Tuşları)
   window.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
       camX -= 90;
@@ -564,7 +794,6 @@ function panCameraTo(target) {
   } else if (target === 'enemy') {
     camX = FIELD_W - visW;
   } else if (target === 'battle') {
-    // Savaşın olduğu yere odaklan
     let focusX = FIELD_W / 2;
     if (G.p1 && G.p1.units.length > 0) {
       focusX = G.p1.units[G.p1.units.length - 1].x;
@@ -577,13 +806,11 @@ function panCameraTo(target) {
 }
 
 /* ========================================================
-   OYUN BAŞLATMA
+   MAÇ BAŞLATMA
    ======================================================== */
-function startGame(diff) {
-  ensureAudio();
+function startMatch() {
   G.started = true;
   G.over = false;
-  G.botDiff = diff;
   G.p1 = createPlayer(false);
   G.p2 = createPlayer(true);
   G.projectiles = [];
@@ -597,26 +824,26 @@ function startGame(diff) {
   document.getElementById('top-bar').style.display = 'flex';
   document.getElementById('bot-bar').style.display = 'flex';
 
+  updateAgeUI();
   updateHUD();
-  showToast("Taş Devri Savaşı Başladı! Üniteleri Üret!");
+  showToast("Savaş Başladı! Birliklerini Üret!");
 }
 
 /* ========================================================
-   ÜRETİM VE AKSİYONLAR
+   OYUNCU AKSİYONLARI (KULLANICI GİRDİLERİ)
    ======================================================== */
-function buyUnit(idx) {
+function userBuyUnit(idx) {
   ensureAudio();
   if (!G.started || G.over) return;
   const p = G.p1;
   const uDef = AGES[p.age].units[idx];
-  if (!uDef) return;
 
   if (p.gold < uDef.cost) {
     showToast("Yetersiz Altın!");
     return;
   }
   if (p.queue.length >= 5) {
-    showToast("Üretim Sırası Dolu! (Maks 5)");
+    showToast("Kuyruk Dolu (Maks 5)!");
     return;
   }
 
@@ -624,13 +851,18 @@ function buyUnit(idx) {
   p.queue.push({ def: uDef, t: uDef.trainTime, maxT: uDef.trainTime });
   playSound('buy');
   updateHUD();
+
+  if (G.mode === 'online') {
+    sendNet({ type: 'buyUnit', idx: idx });
+  }
 }
 
-function buyTurret() {
+function userBuyTurret() {
   ensureAudio();
   if (!G.started || G.over) return;
   const p = G.p1;
   const tDef = AGES[p.age].turret;
+
   if (p.turret) {
     showToast("Zaten Taret Kurulu!");
     return;
@@ -639,45 +871,63 @@ function buyTurret() {
     showToast("Yetersiz Altın!");
     return;
   }
+
   p.gold -= tDef.cost;
   p.turret = { ...tDef };
   playSound('buy');
   showToast(tDef.name + " İnşa Edildi!");
   updateHUD();
+
+  if (G.mode === 'online') {
+    sendNet({ type: 'buyTurret' });
+  }
 }
 
-function castMeteorSpecial() {
+function userCastSpecial() {
   ensureAudio();
   if (!G.started || G.over) return;
   if (G.specialCd > 0) {
-    showToast("Meteor Gücü Henüz Dolmadı!");
+    showToast("Özel Güç Dolmadı!");
     return;
   }
 
-  G.specialCd = 40; // 40 saniye cooldown
-  playSound('boom');
-  showToast("GÖKTEN METEOR YAĞIYOR!");
+  G.specialCd = 45;
+  triggerSpecialRain(G.p1);
 
-  // 12 adet alevli meteor fırlat
+  if (G.mode === 'online') {
+    sendNet({ type: 'special' });
+  }
+}
+
+function triggerSpecialRain(caster) {
+  const isP1 = caster === G.p1;
+  const targetXStart = isP1 ? 400 : 200;
+  const targetXEnd = isP1 ? FIELD_W - 200 : FIELD_W - 400;
+  const age = caster.age;
+
+  playSound(age === 4 ? 'laser' : (age >= 2 ? 'cannon' : 'shoot'));
+  showToast(AGES[age].special.name + " DEVREYE GİRDİ!");
+
   for (let i = 0; i < 14; i++) {
     setTimeout(() => {
       if (!G.started) return;
-      const targetX = 300 + Math.random() * (FIELD_W - 600);
+      const targetX = targetXStart + Math.random() * (targetXEnd - targetXStart);
       G.meteors.push({
-        x: targetX - 250,
+        x: targetX - 220,
         y: -100,
-        targetX: targetX,
         targetY: GROUND_Y,
         vx: 380,
-        vy: 550,
-        dmg: 90
+        vy: 580,
+        dmg: 80 + age * 60,
+        age: age,
+        isEnemyCast: !isP1
       });
-      playSound('shoot');
+      playSound(age === 4 ? 'laser' : 'shoot');
     }, i * 220);
   }
 }
 
-function evolveAge() {
+function userEvolve() {
   ensureAudio();
   if (!G.started || G.over) return;
   const p = G.p1;
@@ -687,52 +937,72 @@ function evolveAge() {
   }
   const req = AGES[p.age].evolveXp;
   if (p.xp < req) {
-    showToast("Evrim için " + (req - p.xp) + " XP daha gerekli!");
+    showToast("Gereken XP: " + (req - p.xp) + " daha!");
     return;
   }
 
   p.xp -= req;
   p.age++;
-  p.hp = Math.min(p.maxHp + 250, 1000);
+  p.hp = Math.min(p.maxHp + 300, 2500);
   p.maxHp = p.hp;
-  p.turret = null; // Eski tareti yenilemek gerekir
+  p.turret = null; // Yeni çağda yeni taret kurulmalı
 
   playSound('evolve');
   showToast("TEBRİKLER! " + AGES[p.age].name.toUpperCase() + " ÇAĞINA GEÇTİNİZ!");
   updateAgeUI();
   updateHUD();
+
+  if (G.mode === 'online') {
+    sendNet({ type: 'evolve' });
+  }
 }
 
+/* ========================================================
+   HUD VE ARAYÜZ GÜNCELLEME (5 ÇAĞ UYUMLU)
+   ======================================================== */
 function updateAgeUI() {
   const p = G.p1;
   const curAge = AGES[p.age];
-  const icons = p.age === 0 ? ['🪵', '🎯', '🦖'] : ['⚔️', '🏹', '🐎'];
+
+  // Çağa göre ikonlar
+  const iconSets = [
+    ['🪵', '🎯', '🦖'], // Taş Devri
+    ['⚔️', '🏹', '🐎'], // Orta Çağ
+    ['🤺', '🔫', '💣'], // Rönesans
+    ['🪖', '🚀', '🚜'], // Modern Çağ
+    ['⚡', '🛸', '🤖']  // Gelecek Çağ
+  ];
 
   for (let i = 0; i < 3; i++) {
     const btn = document.getElementById('btn-u' + i);
     const u = curAge.units[i];
-    btn.querySelector('.btn-icon').textContent = icons[i];
+    btn.querySelector('.btn-icon').textContent = iconSets[p.age][i];
     btn.querySelector('.btn-name').textContent = u.name;
     btn.querySelector('.btn-cost').textContent = u.cost + '$';
   }
 
   const tBtn = document.getElementById('btn-turret');
-  tBtn.querySelector('.btn-icon').textContent = p.age === 0 ? '🪨' : '🏹';
+  const tIcons = ['🪨', '🏹', '💣', '🛡️', '⚡'];
+  tBtn.querySelector('.btn-icon').textContent = tIcons[p.age];
   tBtn.querySelector('.btn-name').textContent = curAge.turret.name.toUpperCase();
   tBtn.querySelector('.btn-cost').textContent = curAge.turret.cost + '$';
 
+  const sBtn = document.getElementById('btn-special');
+  sBtn.querySelector('.btn-icon').textContent = curAge.special.icon;
+  sBtn.querySelector('.btn-name').textContent = curAge.special.name;
+
   const eBtn = document.getElementById('btn-evolve');
+  const costTxt = document.getElementById('evolve-cost-txt');
   if (p.age >= AGES.length - 1) {
     eBtn.classList.add('disabled');
-    eBtn.querySelector('.btn-cost').textContent = "MAKS";
+    costTxt.textContent = "MAKS";
   } else {
-    eBtn.querySelector('.btn-cost').textContent = curAge.evolveXp + " XP";
+    costTxt.textContent = curAge.evolveXp + " XP";
   }
+
+  document.getElementById('age-val').textContent = curAge.name;
 }
 
-/* ========================================================
-   HUD GÜNCELLEME
-   ======================================================== */
 function updateHUD() {
   if (!G.started) return;
   const p = G.p1;
@@ -742,7 +1012,6 @@ function updateHUD() {
   document.getElementById('base-hp-val').textContent = Math.max(0, Math.floor(p.hp));
   document.getElementById('queue-count').textContent = p.queue.length;
 
-  // Buton aktiflik / pasiflikleri
   const curAge = AGES[p.age];
   for (let i = 0; i < 3; i++) {
     const btn = document.getElementById('btn-u' + i);
@@ -780,28 +1049,29 @@ function updateHUD() {
 }
 
 /* ========================================================
-   YAPAY ZEKA (BOT MANTIĞI)
+   YAPAY ZEKA (BOT REKABET MANTIĞI)
    ======================================================== */
 function updateBot(dt) {
+  if (G.mode !== 'bot') return;
   const b = G.p2;
   b.botTimer -= dt;
   if (b.botTimer > 0) return;
 
-  // Zorluğa göre bekleme süresi
-  const interval = G.botDiff === 'easy' ? 4.5 : (G.botDiff === 'normal' ? 2.8 : 1.8);
-  b.botTimer = interval + Math.random() * 1.5;
+  const interval = G.botDiff === 'easy' ? 4.2 : (G.botDiff === 'normal' ? 2.6 : 1.7);
+  b.botTimer = interval + Math.random() * 1.2;
 
   // Bot evrim kontrolü
   if (b.age < AGES.length - 1 && b.xp >= AGES[b.age].evolveXp) {
     b.xp -= AGES[b.age].evolveXp;
     b.age++;
-    b.hp = Math.min(b.maxHp + 250, 1000);
+    b.hp = Math.min(b.maxHp + 300, 2500);
     b.maxHp = b.hp;
+    b.turret = null;
   }
 
-  // Bot taret alma
+  // Bot taret kurma
   const curAge = AGES[b.age];
-  if (!b.turret && b.gold >= curAge.turret.cost && Math.random() < 0.4) {
+  if (!b.turret && b.gold >= curAge.turret.cost && Math.random() < 0.45) {
     b.gold -= curAge.turret.cost;
     b.turret = { ...curAge.turret };
   }
@@ -820,7 +1090,7 @@ function updateBot(dt) {
 }
 
 /* ========================================================
-   OYUN DÖNGÜSÜ VE FİZİK GÜNCELLEMESİ
+   OYUN DÖNGÜSÜ
    ======================================================== */
 let lastFrameTime = performance.now();
 
@@ -837,16 +1107,13 @@ function gameLoop(now) {
 }
 
 function updateGame(dt) {
-  // Pasif altın geliri
-  G.p1.gold += 4.5 * dt;
-  G.p2.gold += (G.botDiff === 'hard' ? 6.5 : (G.botDiff === 'normal' ? 5.0 : 3.8)) * dt;
+  // Pasif Altın Geliri
+  G.p1.gold += 5.5 * dt;
+  G.p2.gold += (G.botDiff === 'hard' ? 7.5 : (G.botDiff === 'normal' ? 5.8 : 4.5)) * dt;
 
-  // Özel güç bekleme süresi
-  if (G.specialCd > 0) {
-    G.specialCd = Math.max(0, G.specialCd - dt);
-  }
+  if (G.specialCd > 0) G.specialCd = Math.max(0, G.specialCd - dt);
 
-  // Üretim kuyruklarını güncelle
+  // Üretim Kuyruğu İşleme
   [G.p1, G.p2].forEach((p, pIdx) => {
     if (p.queue.length > 0) {
       const item = p.queue[0];
@@ -860,11 +1127,12 @@ function updateGame(dt) {
         }
       }
       if (item.t <= 0) {
-        // ÜNİTEYİ SAHAYA ÇIKAR (Görünür alanda spawn)
+        // Tam mağara/kale kapısından spawn
         const spawnX = pIdx === 0 ? 210 : FIELD_W - 210;
         p.units.push({
           id: Math.random(),
           def: item.def,
+          age: p.age,
           owner: p,
           isEnemy: pIdx === 1,
           x: spawnX,
@@ -894,12 +1162,12 @@ function updateGame(dt) {
   updateParticles(dt);
   updateHUD();
 
-  // Oyun Bitti mi?
+  // Kazanma / Kaybetme Kontrolü
   if (G.p1.hp <= 0) {
     G.p1.hp = 0;
     G.over = true;
-    playSound('boom');
-    alert("ÜSSÜNÜZ YIKILDI! KAYBETTİNİZ.");
+    playSound('cannon');
+    alert("KAYBETTİNİZ! ÜSSÜNÜZ YIKILDI.");
     location.reload();
   } else if (G.p2.hp <= 0) {
     G.p2.hp = 0;
@@ -911,13 +1179,12 @@ function updateGame(dt) {
 }
 
 /* ========================================================
-   ÜNİTE VE SAVAŞ MEKANİĞİ
+   BİRİM HAREKETİ VE SAVAŞ MEKANİĞİ
    ======================================================== */
 function updateUnits(dt) {
   const p1Units = G.p1.units;
   const p2Units = G.p2.units;
 
-  // P1 Üniteleri Sağ Yöne, P2 Üniteleri Sol Yöne Yürür
   [G.p1, G.p2].forEach((p) => {
     const isP1 = p === G.p1;
     const enemies = isP1 ? p2Units : p1Units;
@@ -928,20 +1195,17 @@ function updateUnits(dt) {
       u.animTimer += dt;
       u.atkTimer -= dt;
 
-      // Önündeki dost birimle çarpışma (üst üste yığılmayı önleme)
+      // Öndeki dost birime takılma
       let blockedByFriend = false;
       if (i > 0) {
         const friendAhead = p.units[i - 1];
         const fDist = isP1 ? (friendAhead.x - u.x) : (u.x - friendAhead.x);
-        if (fDist < 36) {
-          blockedByFriend = true;
-        }
+        if (fDist < 38) blockedByFriend = true;
       }
 
-      // En yakın hedefi bul (Düşman birim veya Düşman üssü)
+      // En yakın düşman
       let target = null;
       let targetDist = 99999;
-
       for (let e of enemies) {
         const d = isP1 ? (e.x - u.x) : (u.x - e.x);
         if (d >= 0 && d < targetDist) {
@@ -952,17 +1216,16 @@ function updateUnits(dt) {
 
       const baseDist = isP1 ? (enemyBaseX - u.x) : (u.x - enemyBaseX);
 
-      // Saldırı menzilinde mi?
       if (target && targetDist <= u.def.range) {
         u.state = 'attack';
         if (u.atkTimer <= 0) {
-          u.atkTimer = 1.1; // Saldırı hızı
+          u.atkTimer = 1.15;
           attackTarget(u, target);
         }
       } else if (baseDist <= u.def.range) {
         u.state = 'attack';
         if (u.atkTimer <= 0) {
-          u.atkTimer = 1.1;
+          u.atkTimer = 1.15;
           attackBase(u, isP1 ? G.p2 : G.p1);
         }
       } else if (!blockedByFriend) {
@@ -974,16 +1237,15 @@ function updateUnits(dt) {
     }
   });
 
-  // Ölen üniteleri temizle
+  // Ölenleri temizleme ve ödüllendirme
   [G.p1, G.p2].forEach(p => {
     p.units = p.units.filter(u => {
       if (u.hp <= 0) {
-        createDustPuff(u.x, u.y - 25, 10);
-        // Ödül ver
+        createDustPuff(u.x, u.y - 25, 12, '#95a5a6');
         const killer = u.owner === G.p1 ? G.p2 : G.p1;
-        killer.gold += u.def.cost * 1.25;
+        killer.gold += u.def.cost * 1.35;
         killer.xp += u.def.xp;
-        createFloater(u.x, u.y - 40, "+" + (u.def.cost * 1.25) + "$", "#f1c40f");
+        createFloater(u.x, u.y - 45, "+" + Math.floor(u.def.cost * 1.35) + "$", "#f1c40f");
         return false;
       }
       return true;
@@ -992,20 +1254,18 @@ function updateUnits(dt) {
 }
 
 function attackTarget(attacker, victim) {
-  if (attacker.def.range > 80) {
-    // Menzilli birim (Ok / Sapan taşı atar)
-    playSound('shoot');
+  if (attacker.def.range > 75) {
+    playSound(attacker.age === 4 ? 'laser' : (attacker.age >= 2 ? 'shoot' : 'shoot'));
     G.projectiles.push({
       x: attacker.x,
       y: attacker.y - 30,
       target: victim,
       dmg: attacker.def.dmg,
-      speed: 380,
-      isArrow: attacker.def.id === 'archer'
+      speed: 420,
+      age: attacker.age
     });
   } else {
-    // Yakın dövüş
-    playSound('hit');
+    playSound(attacker.age === 4 ? 'laser' : 'hit');
     victim.hp -= attacker.def.dmg;
     createDustPuff(victim.x, victim.y - 25, 4);
     createFloater(victim.x, victim.y - 45, "-" + attacker.def.dmg, "#e74c3c");
@@ -1024,7 +1284,7 @@ function attackBase(attacker, targetPlayer) {
    TARETLER VE MERMİLER
    ======================================================== */
 function updateTurrets(dt) {
-  [G.p1, G.p2].forEach((p, pIdx) => {
+  [G.p1, G.p2].forEach((p) => {
     if (!p.turret) return;
     p.turretTimer -= dt;
     if (p.turretTimer > 0) return;
@@ -1038,14 +1298,15 @@ function updateTurrets(dt) {
       const dist = Math.abs(e.x - turretX);
       if (dist <= p.turret.range) {
         p.turretTimer = p.turret.cd;
-        playSound('shoot');
+        playSound(p.age >= 3 ? 'laser' : 'cannon');
         G.projectiles.push({
           x: turretX,
           y: turretY,
           target: e,
           dmg: p.turret.dmg,
-          speed: 340,
-          isRock: true
+          speed: 380,
+          isTurretShot: true,
+          age: p.age
         });
         break;
       }
@@ -1065,7 +1326,6 @@ function updateProjectiles(dt) {
     const dist = Math.hypot(dx, dy);
 
     if (dist < 18) {
-      // İsabet etti
       playSound('hit');
       pr.target.hp -= pr.dmg;
       createDustPuff(pr.x, pr.y, 5);
@@ -1084,17 +1344,15 @@ function updateMeteors(dt) {
     m.x += m.vx * dt;
     m.y += m.vy * dt;
 
-    // Kuyruk efekti
-    createDustPuff(m.x, m.y, 1, '#e67e22');
+    createDustPuff(m.x, m.y, 1, m.age === 4 ? '#00f3ff' : '#e67e22');
 
     if (m.y >= m.targetY) {
-      // Yere vurdu
-      playSound('boom');
-      createDustPuff(m.x, GROUND_Y, 20, '#d35400');
+      playSound('cannon');
+      createDustPuff(m.x, GROUND_Y, 22, m.age === 4 ? '#00f3ff' : '#d35400');
 
-      // Alandaki düşmanlara hasar ver
-      G.p2.units.forEach(u => {
-        if (Math.abs(u.x - m.x) < 130) {
+      const targetList = m.isEnemyCast ? G.p1.units : G.p2.units;
+      targetList.forEach(u => {
+        if (Math.abs(u.x - m.x) < 140) {
           u.hp -= m.dmg;
           createFloater(u.x, u.y - 35, "-" + m.dmg, "#e74c3c");
         }
@@ -1105,9 +1363,9 @@ function updateMeteors(dt) {
 }
 
 /* ========================================================
-   PARÇACIK VE GÖRSEL EFEKTLER
+   PARÇACIK VE GÖRSEL GERİ BİLDİRİM
    ======================================================== */
-function createDustPuff(x, y, count = 5, color = '#dcdde1') {
+function createDustPuff(x, y, count = 5, color = '#e2e8f0') {
   for (let i = 0; i < count; i++) {
     G.particles.push({
       x: x,
@@ -1150,7 +1408,7 @@ function updateParticles(dt) {
 }
 
 /* ========================================================
-   ÇİZİM FONKSİYONLARI (ORİJİNAL FLASH GRAFİKLERİ)
+   GELİŞMİŞ VEKTÖR GRAFİK MOTORU (FLASH REMAKE STİLİ)
    ======================================================== */
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1159,188 +1417,299 @@ function render() {
   ctx.scale(scale, scale);
   ctx.translate(-Math.round(camX), 0);
 
-  drawFlashSkyAndMountains();
-  drawFlashTrees();
-  drawFlashGround();
+  drawAtmosphericSky();
+  drawDetailedMountains();
+  drawDetailedTrees();
+  drawTexturedGround();
 
-  // Üsleri Çiz
-  drawBase(G.p1, 0);
-  drawBase(G.p2, FIELD_W - 200);
+  // Üsleri Çiz (Gelişmiş Çizimler)
+  drawRichBase(G.p1, 0);
+  drawRichBase(G.p2, FIELD_W - 220);
 
-  // Üniteleri Çiz
-  if (G.p1) G.p1.units.forEach(u => drawUnit(u));
-  if (G.p2) G.p2.units.forEach(u => drawUnit(u));
+  // Üniteleri Çiz (Gölgeli & Detaylı)
+  if (G.p1) G.p1.units.forEach(u => drawRichUnit(u));
+  if (G.p2) G.p2.units.forEach(u => drawRichUnit(u));
 
-  // Mermiler ve Meteorlar
+  // Mermiler ve Efektler
   drawProjectiles();
   drawMeteors();
-
-  // Parçacıklar ve Hasar Sayıları
   drawParticles();
 
   ctx.restore();
 }
 
-function drawFlashSkyAndMountains() {
-  // Gökyüzü Degradesi
+/* ÇEVRE VE PARALLAX ÇİZİMİ */
+function drawAtmosphericSky() {
   const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-  skyGrad.addColorStop(0, '#9adbf5');
-  skyGrad.addColorStop(0.6, '#c6ecf9');
-  skyGrad.addColorStop(1, '#e3f6ea');
+  skyGrad.addColorStop(0, '#7ac1eb');
+  skyGrad.addColorStop(0.5, '#b9e3f7');
+  skyGrad.addColorStop(1, '#e2f4ea');
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, FIELD_W, GROUND_Y);
 
-  // Arka Plan Dağları (Mor-Gri Flash Stili)
-  ctx.fillStyle = '#7a708a';
+  // Güneş
+  ctx.fillStyle = 'rgba(255, 241, 196, 0.6)';
+  ctx.beginPath();
+  ctx.arc(380, 120, 60, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawDetailedMountains() {
+  // Arka Dağlar (Mor-Mavi Haze)
+  ctx.fillStyle = '#6b6680';
   ctx.beginPath();
   ctx.moveTo(0, GROUND_Y);
-  for (let x = 0; x <= FIELD_W; x += 160) {
-    const h = 180 + Math.sin(x * 0.015) * 60 + Math.cos(x * 0.03) * 40;
-    ctx.lineTo(x + 80, GROUND_Y - h);
-    ctx.lineTo(x + 160, GROUND_Y);
+  for (let x = 0; x <= FIELD_W; x += 180) {
+    const h = 210 + Math.sin(x * 0.012) * 80 + Math.cos(x * 0.025) * 50;
+    ctx.lineTo(x + 90, GROUND_Y - h);
+    ctx.lineTo(x + 180, GROUND_Y);
   }
   ctx.closePath();
   ctx.fill();
 
-  // Ön Dağ Sırası
-  ctx.fillStyle = '#655a73';
+  // Ön Dağ Sırası (Detaylı Sırtlar)
+  ctx.fillStyle = '#554f68';
   ctx.beginPath();
   ctx.moveTo(0, GROUND_Y);
-  for (let x = 40; x <= FIELD_W; x += 200) {
-    const h = 120 + Math.sin(x * 0.02) * 50;
-    ctx.lineTo(x + 100, GROUND_Y - h);
-    ctx.lineTo(x + 200, GROUND_Y);
+  for (let x = 30; x <= FIELD_W; x += 220) {
+    const h = 140 + Math.sin(x * 0.018) * 60;
+    ctx.lineTo(x + 110, GROUND_Y - h);
+    ctx.lineTo(x + 220, GROUND_Y);
   }
   ctx.closePath();
   ctx.fill();
 }
 
-function drawFlashTrees() {
-  // Orijinal Flash Çizgi Film Ağaçları
-  for (let x = 80; x < FIELD_W; x += 220) {
-    const trH = 80 + (x % 50);
+function drawDetailedTrees() {
+  for (let x = 60; x < FIELD_W; x += 200) {
+    const trH = 85 + (x % 45);
     // Gövde
-    ctx.fillStyle = '#4a3520';
-    ctx.fillRect(x + 22, GROUND_Y - trH + 30, 14, trH - 30);
+    ctx.fillStyle = '#3e2716';
+    ctx.fillRect(x + 20, GROUND_Y - trH + 30, 14, trH - 30);
 
-    // Yuvarlak Yeşillikler
-    ctx.fillStyle = '#2d5a1e';
+    // Koyu Gölge Katmanı
+    ctx.fillStyle = '#1e4620';
     ctx.beginPath();
-    ctx.arc(x + 18, GROUND_Y - trH + 20, 26, 0, Math.PI * 2);
-    ctx.arc(x + 40, GROUND_Y - trH + 15, 30, 0, Math.PI * 2);
-    ctx.arc(x + 30, GROUND_Y - trH - 10, 32, 0, Math.PI * 2);
+    ctx.arc(x + 16, GROUND_Y - trH + 20, 28, 0, Math.PI * 2);
+    ctx.arc(x + 42, GROUND_Y - trH + 16, 32, 0, Math.PI * 2);
+    ctx.arc(x + 28, GROUND_Y - trH - 10, 35, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#45852e';
+    // Açık Yaprak Vurgusu (Flash stili derinlik)
+    ctx.fillStyle = '#388e3c';
     ctx.beginPath();
-    ctx.arc(x + 24, GROUND_Y - trH + 12, 20, 0, Math.PI * 2);
-    ctx.arc(x + 34, GROUND_Y - trH - 5, 24, 0, Math.PI * 2);
+    ctx.arc(x + 22, GROUND_Y - trH + 12, 22, 0, Math.PI * 2);
+    ctx.arc(x + 34, GROUND_Y - trH - 4, 25, 0, Math.PI * 2);
     ctx.fill();
   }
 }
 
-function drawFlashGround() {
-  // Üst Çöl Kumu / Toprak Katmanı
-  const groundGrad = ctx.createLinearGradient(0, GROUND_Y, 0, FIELD_H);
-  groundGrad.addColorStop(0, '#caa265');
-  groundGrad.addColorStop(0.12, '#9a7541');
-  groundGrad.addColorStop(1, '#533b1e');
-  ctx.fillStyle = groundGrad;
+function drawTexturedGround() {
+  const gGrad = ctx.createLinearGradient(0, GROUND_Y, 0, FIELD_H);
+  gGrad.addColorStop(0, '#d4a359');
+  gGrad.addColorStop(0.15, '#b07e3a');
+  gGrad.addColorStop(1, '#533413');
+  ctx.fillStyle = gGrad;
   ctx.fillRect(0, GROUND_Y, FIELD_W, FIELD_H - GROUND_Y);
 
-  // Zemin Ayrım Çizgisi
-  ctx.strokeStyle = '#352410';
+  // Zemin Detay Çizgisi ve Çakıl Taşları
+  ctx.strokeStyle = '#2b1b0a';
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(0, GROUND_Y);
   ctx.lineTo(FIELD_W, GROUND_Y);
   ctx.stroke();
+
+  ctx.fillStyle = '#8c5e28';
+  for (let i = 20; i < FIELD_W; i += 70) {
+    ctx.fillRect(i, GROUND_Y + 8 + (i % 12), 6, 3);
+  }
 }
 
 /* ========================================================
-   ÜSLER VE TARET ÇİZİMİ
+   GELİŞMİŞ ÜS ÇİZİMLERİ (5 ÇAĞ DETAYLI VEKTÖR TASARIMI)
    ======================================================== */
-function drawBase(p, x) {
+function drawRichBase(p, x) {
   if (!p) return;
   const isP1 = p === G.p1;
+  const time = performance.now() * 0.005;
 
   ctx.save();
-  ctx.translate(x + 100, GROUND_Y);
+  ctx.translate(x + 110, GROUND_Y);
   if (!isP1) ctx.scale(-1, 1);
 
   if (p.age === 0) {
-    // Taş Devri Kaya Mağarası
-    ctx.fillStyle = '#4a3522';
-    ctx.strokeStyle = '#22140a';
+    // 1. ÇAĞ: TAŞ DEVRİ KAYA MAĞARASI
+    ctx.fillStyle = '#543d2b';
+    ctx.strokeStyle = '#23150b';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(-90, 0);
-    ctx.lineTo(-70, -180);
-    ctx.lineTo(-10, -220);
-    ctx.lineTo(60, -210);
-    ctx.lineTo(85, -120);
-    ctx.lineTo(95, 0);
+    ctx.moveTo(-100, 0);
+    ctx.lineTo(-80, -180);
+    ctx.lineTo(-15, -230);
+    ctx.lineTo(65, -220);
+    ctx.lineTo(95, -130);
+    ctx.lineTo(105, 0);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Mağara Ağzı
-    ctx.fillStyle = '#140c06';
+    // Kaya Çatlakları
+    ctx.strokeStyle = '#322114';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.ellipse(30, -35, 30, 45, 0, 0, Math.PI * 2);
+    ctx.moveTo(-30, -170);
+    ctx.lineTo(10, -120);
+    ctx.lineTo(-5, -60);
+    ctx.stroke();
+
+    // Karanlık Mağara Girişi
+    ctx.fillStyle = '#110b06';
+    ctx.beginPath();
+    ctx.ellipse(35, -45, 34, 52, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Üst Taret Platformu
-    ctx.fillStyle = '#654b34';
-    ctx.fillRect(10, -230, 65, 18);
-    ctx.strokeRect(10, -230, 65, 18);
-  } else {
-    // Orta Çağ Taş Kalesi
-    ctx.fillStyle = '#5c636e';
-    ctx.strokeStyle = '#22262c';
-    ctx.lineWidth = 4;
-    ctx.fillRect(-80, -220, 160, 220);
-    ctx.strokeRect(-80, -220, 160, 220);
+    // Animasyonlu Meşale Alevi
+    const flameY = Math.sin(time * 3) * 3;
+    ctx.fillStyle = '#8b5a2b';
+    ctx.fillRect(-15, -100, 8, 26);
+    ctx.fillStyle = '#f39c12';
+    ctx.beginPath();
+    ctx.arc(-11, -104 + flameY, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e74c3c';
+    ctx.beginPath();
+    ctx.arc(-11, -104 + flameY, 5, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Burçlar
-    for (let b = -80; b < 80; b += 32) {
-      ctx.fillRect(b, -240, 20, 20);
-      ctx.strokeRect(b, -240, 20, 20);
+  } else if (p.age === 1) {
+    // 2. ÇAĞ: ORTA ÇAĞ KALESİ
+    ctx.fillStyle = '#64748b';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 4;
+    ctx.fillRect(-85, -225, 170, 225);
+    ctx.strokeRect(-85, -225, 170, 225);
+
+    // Taş Tuğlalar
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2;
+    for (let by = -200; by < 0; by += 35) {
+      ctx.beginPath();
+      ctx.moveTo(-85, by);
+      ctx.lineTo(85, by);
+      ctx.stroke();
     }
 
-    // Kale Kapısı
-    ctx.fillStyle = '#321f11';
+    // Burçlar
+    ctx.fillStyle = '#475569';
+    for (let bx = -85; bx < 85; bx += 34) {
+      ctx.fillRect(bx, -245, 22, 22);
+      ctx.strokeRect(bx, -245, 22, 22);
+    }
+
+    // Demir Parmaklıklı Kapı
+    ctx.fillStyle = '#2b1a0d';
     ctx.beginPath();
-    ctx.arc(20, -50, 26, Math.PI, 0);
-    ctx.rect(-6, -50, 52, 50);
+    ctx.arc(25, -60, 30, Math.PI, 0);
+    ctx.rect(-5, -60, 60, 60);
+    ctx.fill();
+
+  } else if (p.age === 2) {
+    // 3. ÇAĞ: RÖNESANS BRONZ KALESİ
+    ctx.fillStyle = '#854d0e';
+    ctx.strokeStyle = '#422006';
+    ctx.lineWidth = 4;
+    ctx.fillRect(-80, -210, 160, 210);
+    ctx.strokeRect(-80, -210, 160, 210);
+
+    // Bakır Kubbe
+    ctx.fillStyle = '#0d9488';
+    ctx.beginPath();
+    ctx.arc(0, -210, 50, Math.PI, 0);
+    ctx.fill();
+    ctx.stroke();
+
+  } else if (p.age === 3) {
+    // 4. ÇAĞ: MODERN ASKERİ SIĞINAK
+    ctx.fillStyle = '#475569';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 4;
+    ctx.fillRect(-90, -170, 180, 170);
+    ctx.strokeRect(-90, -170, 180, 170);
+
+    // Dönen Radar Çanağı
+    const radarAngle = time;
+    ctx.save();
+    ctx.translate(10, -190);
+    ctx.rotate(radarAngle);
+    ctx.strokeStyle = '#0284c7';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 18, Math.PI, 0);
+    ctx.stroke();
+    ctx.restore();
+
+    // Kum Torbaları
+    ctx.fillStyle = '#ca8a04';
+    for (let sb = -85; sb < 85; sb += 26) {
+      ctx.fillRect(sb, -25, 24, 14);
+    }
+
+  } else {
+    // 5. ÇAĞ: GELECEK SİBER HİSAR
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#00f3ff';
+    ctx.lineWidth = 4;
+    ctx.fillRect(-85, -230, 170, 230);
+    ctx.strokeRect(-85, -230, 170, 230);
+
+    // Titreşen Neon Enerji Hatları
+    ctx.strokeStyle = `rgba(0, 243, 255, ${0.4 + Math.sin(time * 4) * 0.4})`;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(-60, -210);
+    ctx.lineTo(0, -120);
+    ctx.lineTo(60, -210);
+    ctx.stroke();
+
+    // Yüzen Plazma Küresi
+    ctx.fillStyle = '#a855f7';
+    ctx.beginPath();
+    ctx.arc(0, -250, 18, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Taret Çizimi
+  // TARET ÇİZİMİ
   if (p.turret) {
-    ctx.fillStyle = '#8c7b6c';
+    ctx.save();
+    ctx.translate(35, -240);
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(42, -240, 16, 0, Math.PI * 2);
+    ctx.arc(0, 0, 16, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    // Namlu / Fırlatıcı
-    ctx.fillStyle = '#4a3522';
-    ctx.fillRect(42, -246, 28, 12);
+
+    // Namlu
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, -6, 28, 12);
+    ctx.restore();
   }
 
   ctx.restore();
 
-  // Can Barı
-  const barW = 120;
+  // CAN BARI
+  const barW = 130;
   const barH = 14;
-  const barX = x + 40;
-  const barY = GROUND_Y - 260;
+  const barX = x + 45;
+  const barY = GROUND_Y - 265;
 
-  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  ctx.fillStyle = 'rgba(0,0,0,0.75)';
   ctx.fillRect(barX - 2, barY - 2, barW + 4, barH + 4);
 
   const pct = Math.max(0, p.hp / p.maxHp);
-  ctx.fillStyle = isP1 ? '#2ecc71' : '#e74c3c';
+  ctx.fillStyle = isP1 ? '#22c55e' : '#ef4444';
   ctx.fillRect(barX, barY, barW * pct, barH);
 
   ctx.strokeStyle = '#fff';
@@ -1349,9 +1718,9 @@ function drawBase(p, x) {
 }
 
 /* ========================================================
-   ÜNİTE ÇİZİMLERİ (ORİJİNAL MAĞARA ADAMI & DİNO)
+   GELİŞMİŞ BİRİM ÇİZİMLERİ (GÖLGELİ, ANATOMİK VE ZIRHLI)
    ======================================================== */
-function drawUnit(u) {
+function drawRichUnit(u) {
   ctx.save();
   ctx.translate(u.x, u.y);
   if (u.isEnemy) ctx.scale(-1, 1);
@@ -1359,167 +1728,251 @@ function drawUnit(u) {
   const bob = Math.sin(u.animTimer * 12) * 3;
   const isAtk = u.state === 'attack';
 
-  // Can Barı
+  // YER GÖLGESİ (Ambient Drop Shadow)
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, u.def.id === 'dino' || u.def.id === 'tank' || u.def.id === 'mech' ? 36 : 16, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // CAN BARI
   const barW = 34;
   const barH = 5;
   ctx.fillStyle = '#000';
-  ctx.fillRect(-barW / 2 - 1, -65 - 1, barW + 2, barH + 2);
-  ctx.fillStyle = u.isEnemy ? '#e74c3c' : '#2ecc71';
-  ctx.fillRect(-barW / 2, -65, barW * Math.max(0, u.hp / u.maxHp), barH);
+  ctx.fillRect(-barW / 2 - 1, -70 - 1, barW + 2, barH + 2);
+  ctx.fillStyle = u.isEnemy ? '#ef4444' : '#22c55e';
+  ctx.fillRect(-barW / 2, -70, barW * Math.max(0, u.hp / u.maxHp), barH);
 
+  // ÇAĞA GÖRE ÇİZİM
   if (u.def.id === 'club') {
-    // SOPALI MAĞARA ADAMI (Kambur, sopayı yerde sürükler / vururken kaldırır)
-    ctx.lineWidth = 2.5;
+    // 1. Taş Devri: Kambur, kaslı sopalı adam
     ctx.strokeStyle = '#1d140d';
+    ctx.lineWidth = 2.5;
 
     // Bacaklar
     ctx.fillStyle = '#c68a4c';
-    ctx.fillRect(-12, -22 + bob, 8, 22 - bob);
-    ctx.strokeRect(-12, -22 + bob, 8, 22 - bob);
-    ctx.fillRect(4, -22 - bob, 8, 22 + bob);
-    ctx.strokeRect(4, -22 - bob, 8, 22 + bob);
+    ctx.fillRect(-10, -22 + bob, 7, 22 - bob);
+    ctx.strokeRect(-10, -22 + bob, 7, 22 - bob);
+    ctx.fillRect(4, -22 - bob, 7, 22 + bob);
+    ctx.strokeRect(4, -22 - bob, 7, 22 + bob);
 
-    // Beden (Kambur duruş)
+    // Beden & Kürk
     ctx.beginPath();
-    ctx.ellipse(0, -32 + bob, 14, 18, 0.25, 0, Math.PI * 2);
+    ctx.ellipse(0, -32 + bob, 13, 17, 0.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Kürk Elbise
-    ctx.fillStyle = '#e58e26';
-    ctx.fillRect(-10, -32 + bob, 20, 14);
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(-9, -32 + bob, 18, 14);
 
     // Kafa & Sakal
     ctx.fillStyle = '#c68a4c';
     ctx.beginPath();
-    ctx.arc(8, -48 + bob, 11, 0, Math.PI * 2);
+    ctx.arc(8, -48 + bob, 10, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Sakal ve Saç
     ctx.fillStyle = '#3a200a';
     ctx.beginPath();
     ctx.arc(11, -44 + bob, 8, 0, Math.PI);
-    ctx.arc(4, -54 + bob, 10, Math.PI, 0);
+    ctx.arc(4, -54 + bob, 9, Math.PI, 0);
     ctx.fill();
 
-    // Odun Sopa (Flash Stili)
+    // Tahta Sopa
     ctx.save();
-    ctx.fillStyle = '#654321';
+    ctx.fillStyle = '#5c3a1b';
     if (isAtk) {
-      // Sopayı yukarı kaldırıp hızla vurur
       ctx.translate(14, -42 + bob);
       ctx.rotate(-0.8 + Math.sin(u.animTimer * 16) * 1.4);
       ctx.fillRect(-4, -40, 10, 44);
       ctx.strokeRect(-4, -40, 10, 44);
     } else {
-      // Yürürken sopayı yerde arkasından sürükler
-      ctx.translate(-14, -22 + bob);
-      ctx.rotate(0.65 + Math.sin(u.animTimer * 8) * 0.1);
-      ctx.fillRect(-4, -10, 10, 38);
-      ctx.strokeRect(-4, -10, 10, 38);
+      ctx.translate(-14, -20 + bob);
+      ctx.rotate(0.65);
+      ctx.fillRect(-4, -8, 10, 36);
+      ctx.strokeRect(-4, -8, 10, 36);
     }
     ctx.restore();
 
   } else if (u.def.id === 'slingshot') {
-    // SAPANCI MAĞARA ADAMI
-    ctx.lineWidth = 2;
+    // 1. Taş Devri: Sapancı
     ctx.strokeStyle = '#1d140d';
-
+    ctx.lineWidth = 2;
     ctx.fillStyle = '#c68a4c';
-    ctx.fillRect(-8, -20 + bob, 6, 20 - bob);
-    ctx.fillRect(4, -20 - bob, 6, 20 + bob);
 
+    ctx.fillRect(-7, -20 + bob, 6, 20 - bob);
+    ctx.fillRect(3, -20 - bob, 6, 20 + bob);
     ctx.beginPath();
-    ctx.ellipse(0, -28 + bob, 10, 14, 0.1, 0, Math.PI * 2);
+    ctx.ellipse(0, -28 + bob, 9, 13, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Kafa
     ctx.beginPath();
-    ctx.arc(4, -42 + bob, 9, 0, Math.PI * 2);
+    ctx.arc(4, -42 + bob, 8, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     // Sapan
-    ctx.fillStyle = '#533b1e';
+    ctx.fillStyle = '#78350f';
     ctx.fillRect(10, -32 + bob, 12, 4);
     ctx.fillRect(18, -40 + bob, 4, 16);
 
   } else if (u.def.id === 'dino') {
-    // DİNOZOR SÜVARİSİ
+    // 1. Taş Devri: Yeşil Dinozor Süvarisi
+    ctx.strokeStyle = '#14351a';
     ctx.lineWidth = 2.5;
-    ctx.strokeStyle = '#1b2a12';
 
-    // Dinozor Gövdesi (Yeşil Raptor)
-    ctx.fillStyle = '#388e3c';
+    // Dino Gövdesi
+    ctx.fillStyle = '#22c55e';
     ctx.beginPath();
-    ctx.ellipse(0, -26 + bob, 32, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -28 + bob, 32, 19, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Dino Bacakları
-    ctx.fillRect(-16, -18, 10, 20);
-    ctx.strokeRect(-16, -18, 10, 20);
-    ctx.fillRect(10, -18, 10, 20);
-    ctx.strokeRect(10, -18, 10, 20);
+    // Bacaklar
+    ctx.fillStyle = '#16a34a';
+    ctx.fillRect(-14, -18, 9, 20);
+    ctx.strokeRect(-14, -18, 9, 20);
+    ctx.fillRect(10, -18, 9, 20);
+    ctx.strokeRect(10, -18, 9, 20);
 
-    // Dino Boynu ve Kafası
+    // Boyun & Kafa
     ctx.beginPath();
-    ctx.ellipse(28, -38 + bob, 14, 10, 0.4, 0, Math.PI * 2);
+    ctx.ellipse(26, -42 + bob, 14, 10, 0.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     // Kuyruk
     ctx.beginPath();
-    ctx.moveTo(-28, -26 + bob);
-    ctx.lineTo(-55, -38 + bob);
-    ctx.lineTo(-30, -18 + bob);
+    ctx.moveTo(-28, -28 + bob);
+    ctx.lineTo(-55, -42 + bob);
+    ctx.lineTo(-28, -20 + bob);
     ctx.fill();
 
-    // Üstündeki Binici
+    // Binici
     ctx.fillStyle = '#c68a4c';
     ctx.beginPath();
     ctx.arc(-2, -50 + bob, 8, 0, Math.PI * 2);
     ctx.fill();
 
     // Mızrak
-    ctx.strokeStyle = '#dcdde1';
+    ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(-10, -45 + bob);
-    ctx.lineTo(40, -45 + bob);
+    ctx.lineTo(42, -45 + bob);
     ctx.stroke();
-  } else {
-    // Orta Çağ / Diğer Birimler (Şövalye & Kılıçlı)
-    ctx.fillStyle = '#7f8c8d';
-    ctx.fillRect(-10, -40 + bob, 20, 26);
-    ctx.fillStyle = '#ecf0f1';
+
+  } else if (u.def.id === 'sword' || u.def.id === 'knight') {
+    // 2. Orta Çağ: Çelik Şövalye & Zırhlı Kılıçlı
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.5;
+
+    // Metalik Çelik Zırh Gövdesi
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(-10, -38 + bob, 20, 24);
+    ctx.strokeRect(-10, -38 + bob, 20, 24);
+
+    // Kask
+    ctx.fillStyle = '#64748b';
     ctx.beginPath();
-    ctx.arc(0, -50 + bob, 10, 0, Math.PI * 2);
+    ctx.arc(0, -48 + bob, 10, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+
+    // Kırmızı Miğfer Tüyü
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(-4, -58 + bob, 7, 0, Math.PI);
+    ctx.fill();
+
     // Kılıç
-    ctx.fillStyle = '#bdc3c7';
-    ctx.fillRect(12, -45 + bob, 4, 28);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.save();
+    ctx.translate(12, -35 + bob);
+    if (isAtk) ctx.rotate(Math.sin(u.animTimer * 16) * 1.2);
+    ctx.fillRect(-3, -28, 6, 32);
+    ctx.restore();
+
+  } else if (u.def.id === 'tank') {
+    // 4. Modern Çağ: Ağır Muharebe Tankı
+    ctx.fillStyle = '#4d5c43';
+    ctx.strokeStyle = '#1f241a';
+    ctx.lineWidth = 3;
+
+    // Paletler
+    ctx.fillRect(-35, -16, 70, 18);
+    ctx.strokeRect(-35, -16, 70, 18);
+
+    // Gövde
+    ctx.fillRect(-28, -32, 56, 18);
+    ctx.strokeRect(-28, -32, 56, 18);
+
+    // Döner Kule ve Namlu
+    ctx.fillRect(-12, -44, 28, 14);
+    ctx.strokeRect(-12, -44, 28, 14);
+    ctx.fillRect(16, -40, 36, 6); // Tank Namlusu
+
+  } else if (u.def.id === 'mech') {
+    // 5. Gelecek Çağ: Dev Robot (Titan Mech)
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#00f3ff';
+    ctx.lineWidth = 3;
+
+    // Hidrolik Bacaklar
+    ctx.fillRect(-20, -30, 12, 32);
+    ctx.strokeRect(-20, -30, 12, 32);
+    ctx.fillRect(8, -30, 12, 32);
+    ctx.strokeRect(8, -30, 12, 32);
+
+    // Zırhlı Gövde
+    ctx.fillRect(-25, -65 + bob, 50, 38);
+    ctx.strokeRect(-25, -65 + bob, 50, 38);
+
+    // Parıldayan Enerji Çekirdeği
+    ctx.fillStyle = '#00f3ff';
+    ctx.beginPath();
+    ctx.arc(0, -48 + bob, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Omuz Plazma Topu
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(16, -72 + bob, 26, 12);
+  } else {
+    // Tüfekçi, Komando, Plazma vb. Birimler
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(-8, -36 + bob, 16, 22);
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(0, -46 + bob, 9, 0, Math.PI * 2);
+    ctx.fill();
+    // Silah
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(6, -38 + bob, 18, 5);
   }
 
   ctx.restore();
 }
 
 /* ========================================================
-   MERMİ, METEOR VE METİN ÇİZİMLERİ
+   MERMİ, METEOR VE SAYI ÇİZİMLERİ
    ======================================================== */
 function drawProjectiles() {
   G.projectiles.forEach(pr => {
     ctx.save();
     ctx.translate(pr.x, pr.y);
-    if (pr.isRock) {
-      ctx.fillStyle = '#7f8c8d';
+    if (pr.age === 4) {
+      // Lazer / Plazma Işını
+      ctx.fillStyle = '#00f3ff';
+      ctx.fillRect(-8, -2, 16, 4);
+    } else if (pr.isTurretShot || pr.age >= 2) {
+      // Top veya Gülle
+      ctx.fillStyle = '#1e293b';
       ctx.beginPath();
-      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.arc(0, 0, 6, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      ctx.fillStyle = '#333';
+      // Taş veya Ok
+      ctx.fillStyle = '#475569';
       ctx.beginPath();
       ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
       ctx.fill();
@@ -1532,12 +1985,12 @@ function drawMeteors() {
   G.meteors.forEach(m => {
     ctx.save();
     ctx.translate(m.x, m.y);
-    ctx.fillStyle = '#e74c3c';
+    ctx.fillStyle = m.age === 4 ? '#00f3ff' : '#ef4444';
     ctx.beginPath();
     ctx.arc(0, 0, 18, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#f39c12';
+    ctx.fillStyle = m.age === 4 ? '#a855f7' : '#f59e0b';
     ctx.beginPath();
     ctx.arc(-4, -4, 11, 0, Math.PI * 2);
     ctx.fill();
@@ -1571,3 +2024,4 @@ function drawParticles() {
 </script>
 </body>
 </html>
+```
